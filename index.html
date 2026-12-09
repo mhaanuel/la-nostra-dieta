@@ -143,7 +143,7 @@ function prossimaVisita(){
 // ---------- SPESA
 function spesaHTML(){
   const L=dati?.spesa;
-  let h='<h2>Spesa</h2><div class="data">Cose da ricordarsi di comprare. Puoi anche dire a Gemini: "aggiungi uova alla lista Spesa su Google Tasks".</div>';
+  let h='<h2>Spesa</h2><div class="data">Cose da ricordarsi di comprare. Puoi anche dire a Gemini: "aggiungi uova alla dieta" (è la lista Dieta di Google Tasks).</div>';
   h+=`<form class="campo" id="fSpesa"><input id="inSpesa" placeholder="Aggiungi una voce…" autocomplete="off" enterkeyhint="done"><button class="btn">+</button></form>`;
   if(!L){return h+`<p class="stato err">${dati?.spesa_errore?'La lista non si legge: '+esc(dati.spesa_errore):'La lista della spesa arriva con il nuovo script del foglio.'}</p>`}
   const da=L.filter(x=>!x.fatto),fa=L.filter(x=>x.fatto);
