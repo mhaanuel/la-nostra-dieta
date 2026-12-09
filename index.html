@@ -48,7 +48,7 @@ h2{font-size:26px;margin:4px 0 2px}
 .tab h4{margin:14px 0 4px;font-size:16px}
 .giorni{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
 nav.basso{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:6}
-nav.basso button{flex:1;background:transparent;border:0;border-radius:12px;min-height:52px;font-size:13px;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav.basso button{flex:1;padding:0 2px;background:transparent;border:0;border-radius:12px;min-height:52px;font-size:13px;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav.basso button span{font-size:22px}
 nav.basso button[aria-current=page]{color:var(--g);font-weight:700;background:var(--soft)}
 @media (prefers-color-scheme:dark){nav.basso button[aria-current=page]{color:var(--gi)}}
@@ -57,6 +57,30 @@ nav.basso button[aria-current=page]{color:var(--g);font-weight:700;background:va
 .setup input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;margin:10px 0;background:var(--card)}
 .btn{background:var(--g);color:var(--gi);border:0;border-radius:999px;min-height:48px;padding:0 22px;font-weight:700}
 .err{color:var(--acc)}
+.visita{display:flex;gap:10px;align-items:center;background:var(--g);color:var(--gi);border-radius:14px;padding:10px 14px;margin:4px 0 12px}
+.visita b{font-family:Georgia,serif;font-weight:400;font-size:18px}
+.campo{display:flex;gap:8px;margin:10px 0}
+.campo input,.campo select,textarea{flex:1;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card)}
+textarea{width:100%;min-height:80px;font:inherit;color:inherit}
+.lista{list-style:none;padding:0;margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.lista li{display:flex;align-items:center;gap:10px;padding:0 12px;min-height:52px;border-top:1px solid var(--line)}
+.lista li:first-child{border-top:0}
+.lista li.fatto span.t{text-decoration:line-through;color:var(--mut)}
+.spunta{width:30px;height:30px;border-radius:8px;border:2px solid var(--g);background:transparent;flex:none;font-weight:700;color:var(--gi)}
+.fatto .spunta{background:var(--g)}
+.tipi{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 12px}
+.tipi button{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:64px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tipi button span{font-size:22px}
+.tipi button[aria-pressed=true]{background:var(--g);color:var(--gi);border-color:var(--g)}
+.form{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:14px;background:var(--soft)}
+.voceD{padding:10px 14px;border-top:1px solid var(--line)}
+.voceD:first-child{border-top:0}
+.voceD .meta{font-size:13px;color:var(--mut)}
+.domanda.aperta{border-left:4px solid var(--acc)}
+.grafico{width:100%;height:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);margin:6px 0 4px}
+.legenda{font-size:13px;color:var(--mut);display:flex;gap:14px}
+.mini{border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:36px;padding:0 12px;font-size:14px}
+.ok{background:var(--g);color:var(--gi);border-color:var(--g)}
 </style>
 </head>
 <body>
@@ -72,7 +96,9 @@ nav.basso button[aria-current=page]{color:var(--g);font-weight:700;background:va
 <nav class="basso" id="nav">
   <button data-pag="oggi"><span>📅</span>Oggi</button>
   <button data-pag="settimana"><span>🗓️</span>Settimana</button>
-  <button data-pag="sost"><span>🔁</span>Sostituzioni</button>
+  <button data-pag="spesa"><span>🛒</span>Spesa</button>
+  <button data-pag="diario"><span>📓</span>Diario</button>
+  <button data-pag="sost"><span>🔁</span>Sostituz.</button>
 </nav>
 <script>
 const GIORNI=['domenica','lunedi','martedi','mercoledi','giovedi','venerdi','sabato'];
@@ -95,6 +121,75 @@ async function carica(){
     dati=j;localStorage.setItem('dati',JSON.stringify(j));
   }catch(e){st.errore='Non riesco a leggere il foglio ('+e.message+'). Uso i dati salvati nel telefono.'}
   $('#agg').textContent='⟳';disegna();
+}
+async function invia(corpo){
+  const api=localStorage.getItem('api');
+  try{const r=await fetch(api,{method:'POST',body:JSON.stringify(corpo)});const j=await r.json();if(!j.ok)throw new Error(j.errore);return true}
+  catch(e){alert('Non sono riuscito a salvare: '+e.message);return false}
+}
+function righe(nome){const t=dati?.schede?.[nome];if(!t)return[];const h=t[0];return t.slice(1).map((r,i)=>({n:i+2,...Object.fromEntries(h.map((k,j)=>[k,r[j]??'']))})).filter(r=>h.some(k=>r[k]!==''))}
+const pad=n=>String(n).padStart(2,'0');
+const oggiISO=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const oraNow=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dataIT=s=>{const [y,m,d]=s.split('-');return d&&m?`${+d}/${+m}/${y}`:s};
+function prossimaVisita(){
+  const v=(dati?.visite||[]).map(x=>({...x,d:new Date(x.inizio)})).filter(x=>x.d>=new Date(new Date().toDateString())).sort((a,b)=>a.d-b.d)[0];
+  if(!v)return'';
+  const gg=Math.round((new Date(v.d.toDateString())-new Date(new Date().toDateString()))/864e5);
+  const quando=gg===0?'oggi':gg===1?'domani':'tra '+gg+' giorni';
+  const ora=v.tuttoIlGiorno?'':' alle '+v.d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+  return `<div class="visita"><span style="font-size:26px">🩺</span><div><b>Visita da Gilda ${quando}</b><br>${v.d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}${ora}</div></div>`;
+}
+// ---------- SPESA
+function spesaHTML(){
+  const L=dati?.spesa;
+  let h='<h2>Spesa</h2><div class="data">Cose da ricordarsi di comprare. Puoi anche dire a Gemini: "aggiungi uova alla lista Spesa su Google Tasks".</div>';
+  h+=`<form class="campo" id="fSpesa"><input id="inSpesa" placeholder="Aggiungi una voce…" autocomplete="off" enterkeyhint="done"><button class="btn">+</button></form>`;
+  if(!L){return h+`<p class="stato err">${dati?.spesa_errore?'La lista non si legge: '+esc(dati.spesa_errore):'La lista della spesa arriva con il nuovo script del foglio.'}</p>`}
+  const da=L.filter(x=>!x.fatto),fa=L.filter(x=>x.fatto);
+  const li=x=>`<li class="${x.fatto?'fatto':''}"><button class="spunta" data-spunta="${esc(x.id)}" data-fatto="${x.fatto?1:0}" aria-label="${x.fatto?'Rimetti':'Comprato'}">${x.fatto?'✓':''}</button><span class="t">${esc(x.titolo)}${x.note?`<br><small class="nota">${esc(x.note)}</small>`:''}</span></li>`;
+  h+=da.length?`<ul class="lista">${da.map(li).join('')}</ul>`:'<p>La lista è vuota.</p>';
+  if(fa.length)h+=`<h3 style="font-size:18px;margin:18px 0 6px">Comprati</h3><ul class="lista">${fa.map(li).join('')}</ul><p><button class="mini" id="pulisci">Togli i comprati dalla lista</button></p>`;
+  return h;
+}
+// ---------- DIARIO
+const TIPI=[['Pesata','⚖️'],['Malessere','🤒'],['Domanda','❓'],['Nota','📝']];
+function graficoPeso(P){
+  const pts=P.filter(r=>parseFloat(String(r.kg).replace(',','.'))>0).map(r=>({chi:r.chi,t:new Date(r.data).getTime(),kg:parseFloat(String(r.kg).replace(',','.'))}));
+  if(pts.length<2)return'';
+  const W=360,H=160,m=28;const t0=Math.min(...pts.map(p=>p.t)),t1=Math.max(...pts.map(p=>p.t))||t0+1;
+  const k0=Math.floor(Math.min(...pts.map(p=>p.kg))-1),k1=Math.ceil(Math.max(...pts.map(p=>p.kg))+1);
+  const X=t=>m+(W-m-8)*(t1===t0?0.5:(t-t0)/(t1-t0)),Y=k=>H-20-(H-30)*(k-k0)/(k1-k0);
+  let g=`<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento del peso"><text x="2" y="${Y(k1)+4}" font-size="11" fill="currentColor" opacity=".6">${k1}</text><text x="2" y="${Y(k0)+4}" font-size="11" fill="currentColor" opacity=".6">${k0}</text><line x1="${m}" x2="${W-8}" y1="${Y(k0)}" y2="${Y(k0)}" stroke="currentColor" opacity=".2"/>`;
+  [['Ettore','#3b6fd8'],['Maria Pia','#d0487a']].forEach(([c,col])=>{const q=pts.filter(p=>p.chi===c).sort((a,b)=>a.t-b.t);if(!q.length)return;
+    g+=`<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${q.map(p=>X(p.t)+','+Y(p.kg)).join(' ')}"/>`+q.map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.kg)}" r="3.5" fill="${col}"/>`).join('')});
+  return g+'</svg><div class="legenda"><span style="color:#3b6fd8">● Ettore</span><span style="color:#d0487a">● Maria Pia</span></div>';
+}
+function diarioHTML(){
+  const R=righe('Diario');
+  let h='<h2>Diario</h2><div class="data">Pesate, malesseri, domande per Gilda e note.</div>';
+  if(!dati?.schede?.Diario)return h+'<p class="stato err">Manca la scheda Diario nel foglio.</p>';
+  h+=`<div class="tipi" role="group" aria-label="Nuova voce">${TIPI.map(([t,i])=>`<button data-tipo="${t}" aria-pressed="${st.tipo===t}"><span>${i}</span>${t==='Domanda'?'Per Gilda':t}</button>`).join('')}</div>`;
+  if(st.tipo){
+    const chiDef=st.chi==='m'?'Maria Pia':'Ettore';
+    h+=`<form class="form" id="fDiario"><div class="campo"><select id="dChi"><option${chiDef==='Ettore'?' selected':''}>Ettore</option><option${chiDef==='Maria Pia'?' selected':''}>Maria Pia</option>${st.tipo==='Pesata'?'':'<option>Tutti e due</option>'}</select><input id="dData" type="date" value="${oggiISO()}"></div>`
+     +(st.tipo==='Pesata'?`<div class="campo"><input id="dKg" inputmode="decimal" placeholder="Peso in kg, es. 84,7" required></div>`:'')
+     +`<textarea id="dTesto" placeholder="${st.tipo==='Pesata'?'Nota (facoltativa)':st.tipo==='Malessere'?'Cosa e quando, dopo quale pasto…':st.tipo==='Domanda'?'La domanda da fare a Gilda…':'Scrivi la nota…'}"${st.tipo==='Pesata'?'':' required'}></textarea>
+     <p style="display:flex;gap:8px;margin:8px 0 0"><button class="btn">Salva</button><button type="button" class="mini" data-tipo="">Annulla</button></p></form>`;
+  }
+  const P=R.filter(r=>r.tipo==='Pesata'&&(st.chi==='tutti'||r.chi===(st.chi==='e'?'Ettore':'Maria Pia')));
+  const aperte=R.filter(r=>r.tipo==='Domanda'&&r.stato!=='fatta');
+  h+=`<div class="bar" style="position:static">${['Tutto','Domande','Pesate','Malesseri','Note'].map(x=>`<button class="chip" data-fd="${x}" aria-pressed="${(st.fd||'Tutto')===x}">${x}${x==='Domande'&&aperte.length?' ('+aperte.length+')':''}</button>`).join('')}</div>`;
+  const fd=st.fd||'Tutto';
+  if(fd==='Pesate'||fd==='Tutto')h+=graficoPeso(P);
+  const mappa={Domande:'Domanda',Pesate:'Pesata',Malesseri:'Malessere',Note:'Nota'};
+  let L=R.filter(r=>fd==='Tutto'||r.tipo===mappa[fd]);
+  if(st.chi!=='tutti'){const c=st.chi==='e'?'Ettore':'Maria Pia';L=L.filter(r=>r.chi===c||r.chi==='Tutti e due')}
+  L.sort((a,b)=>(b.data+b.ora).localeCompare(a.data+a.ora));
+  if(fd==='Domande')L.sort((a,b)=>(a.stato==='fatta')-(b.stato==='fatta'));
+  const ic=Object.fromEntries(TIPI);
+  h+=L.length?`<div class="lista">${L.map(r=>`<div class="voceD${r.tipo==='Domanda'?' domanda'+(r.stato==='fatta'?'':' aperta'):''}"><div class="meta">${ic[r.tipo]||''} ${esc(dataIT(r.data))} ${esc(r.ora)} · ${esc(r.chi)}</div>${r.tipo==='Pesata'?`<div class="nome">${esc(r.kg)} kg</div>`:''}<div${r.tipo==='Domanda'&&r.stato==='fatta'?' style="text-decoration:line-through;color:var(--mut)"':''}>${esc(r.testo)}</div>${r.tipo==='Domanda'?`<p style="margin:6px 0 0"><button class="mini${r.stato==='fatta'?'':' ok'}" data-dom="${r.n}">${r.stato==='fatta'?'Riapri':'✓ Chiesta a Gilda'}</button></p>`:''}</div>`).join('')}</div>`:'<p>Ancora niente qui.</p>';
+  return h;
 }
 function tabella(nome){
   const t=dati?.schede?.[nome];if(!t||!t.length)return[];
@@ -146,12 +241,14 @@ function disegna(){
   let h='';
   if(st.pag==='oggi'){
     const g=oggi();
-    h+=barra()+`<h2>Oggi, ${NOMI[g].toLowerCase()}</h2><div class="data">${new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}</div>`;
+    h+=barra()+prossimaVisita()+`<h2>Oggi, ${NOMI[g].toLowerCase()}</h2><div class="data">${new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}</div>`;
     h+=st.filtro==='Sostituzioni'?sostHTML():giornoHTML(g,true);
   }else if(st.pag==='settimana'){
     const g=st.giorno||oggi();
     h+=`<div class="giorni">${ORDINE.map(x=>`<button class="chip" style="border-color:var(--line);color:var(--ink)" data-g="${x}" aria-pressed="${x===g}">${NOMI[x].slice(0,3)}</button>`).join('')}</div>`;
     h+=barra()+`<h2>${NOMI[g]}</h2>`+(st.filtro==='Sostituzioni'?sostHTML():giornoHTML(g,g===oggi()));
+  }else if(st.pag==='spesa'){h+=spesaHTML()
+  }else if(st.pag==='diario'){h+=diarioHTML()
   }else{
     h+='<h2>Sostituzioni</h2><div class="data">Tabelle di Gilda</div>'+sostHTML();
   }
@@ -169,13 +266,27 @@ document.addEventListener('click',e=>{
   else if(b.dataset.pag){st.pag=b.dataset.pag;st.filtro='Tutto';scrollTo(0,0)}
   else if(b.dataset.f){st.filtro=b.dataset.f}
   else if(b.dataset.g){st.giorno=b.dataset.g}
+  else if(b.dataset.tipo!==undefined){st.tipo=b.dataset.tipo||null}
+  else if(b.dataset.fd){st.fd=b.dataset.fd}
+  else if(b.dataset.spunta){const it=dati.spesa.find(x=>x.id===b.dataset.spunta);it.fatto=!it.fatto;disegna();invia({azione:'spesa_spunta',id:it.id,fatto:it.fatto}).then(carica);return}
+  else if(b.id==='pulisci'){dati.spesa=dati.spesa.filter(x=>!x.fatto);disegna();invia({azione:'spesa_pulisci'}).then(carica);return}
+  else if(b.dataset.dom){const r=righe('Diario').find(x=>x.n==+b.dataset.dom);const nuovo=r.stato==='fatta'?'':'fatta';
+    const riga=[r.data,r.ora,r.chi,r.tipo,r.testo,r.kg,nuovo];b.disabled=true;invia({scheda:'Diario',azione:'aggiorna',riga_n:r.n,riga}).then(carica);return}
   else if(b.id==='agg'){st.errore=null;carica();return}
   else if(b.id==='apiOk'){const v=$('#apiIn').value.trim();if(/^https:\/\/script\.google(usercontent)?\.com\//.test(v)){localStorage.setItem('api',v);carica()}else alert('Indirizzo non valido');return}
   else return;
   disegna();
 });
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target;const btn=f.querySelector('.btn');
+  if(f.id==='fSpesa'){const v=$('#inSpesa').value.trim();if(!v)return;btn.disabled=true;
+    (dati.spesa=dati.spesa||[]).unshift({id:'tmp',titolo:v,fatto:false});disegna();await invia({azione:'spesa_aggiungi',titolo:v});carica();setTimeout(()=>$('#inSpesa')?.focus(),50)}
+  if(f.id==='fDiario'){let kg='';if(st.tipo==='Pesata'){kg=$('#dKg').value.trim().replace('.',',');if(!/^\d{2,3}(,\d{1,2})?$/.test(kg)){alert('Scrivi il peso così: 84,7');return}}
+    btn.disabled=true;const riga=[$('#dData').value||oggiISO(),oraNow(),$('#dChi').value,st.tipo,$('#dTesto').value.trim(),kg,''];
+    if(await invia({scheda:'Diario',azione:'aggiungi',riga})){dati.schede.Diario.push(riga);st.tipo=null;disegna();carica()}else btn.disabled=false}
+});
 // a mezzanotte, o quando si riapre l'app, si torna a "Tutto" sul giorno giusto
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){st.filtro='Tutto';st.giorno=null;disegna();carica()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!st.tipo){st.filtro='Tutto';st.giorno=null;disegna();carica()}});
 new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',$('#hdr').offsetHeight+'px')).observe($('#hdr'));
 disegna();carica();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
