@@ -53,6 +53,13 @@ nav.basso button span{font-size:22px}
 nav.basso button[aria-current=page]{color:var(--g);font-weight:700;background:var(--soft)}
 @media (prefers-color-scheme:dark){nav.basso button[aria-current=page]{color:var(--gi)}}
 .stato{font-size:13px;color:var(--mut);margin-top:20px}
+.ed input,.edr input,.edp input,.edl textarea,.riassunto select{min-height:42px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);color:var(--ink);font:inherit}
+.edr{position:relative}.edr .edv{width:calc(100% - 52px);font-weight:600}.edr .edn{width:100%;margin-top:6px}.edr .x,.edp .x{position:absolute;right:10px;top:10px;min-width:40px;min-height:40px;border:0;border-radius:8px;background:var(--soft);color:var(--ink)}
+.edq{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:6px}.edq label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:2px}.edq input{width:100%}
+.ed h3 small input{min-height:32px;color:var(--ink)}.edl{display:block;margin:12px 0;font-size:14px;color:var(--mut)}.edl textarea{width:100%;padding:8px;min-height:60px}
+.edp{position:relative;margin:8px 0}.edp input{width:calc(100% - 52px)}.edp .x{top:1px}
+.btn.piccolo{min-height:40px;font-size:15px}
+.edsalva{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0;box-shadow:0 4px 14px rgba(0,0,0,.12)}.edsalva span{flex:1;font-size:14px;color:var(--mut)}
 .setup{max-width:560px;margin:30px auto;padding:0 16px}
 .setup input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;margin:10px 0;background:var(--card)}
 .btn{background:var(--g);color:var(--gi);border:0;border-radius:999px;min-height:48px;padding:0 22px;font-weight:700}
@@ -97,7 +104,7 @@ textarea{width:100%;min-height:80px;font:inherit;color:inherit}
 </head>
 <body>
 <header id="hdr">
-  <div class="top"><h1>La nostra dieta</h1><div><button class="ico" id="accBtn" title="Chi può usare l'app" aria-label="Chi può usare l'app" hidden>👥</button><button class="ico" id="docBtn" title="Documenti" aria-label="Documenti">📄</button><button class="ico" id="agg" title="Aggiorna i dati" aria-label="Aggiorna i dati">⟳</button></div></div>
+  <div class="top"><h1>La nostra dieta</h1><div><button class="ico" id="edBtn" title="Prepara la dieta" aria-label="Prepara la dieta" hidden>✏️</button><button class="ico" id="accBtn" title="Chi può usare l'app" aria-label="Chi può usare l'app" hidden>👥</button><button class="ico" id="docBtn" title="Documenti" aria-label="Documenti">📄</button><button class="ico" id="agg" title="Aggiorna i dati" aria-label="Aggiorna i dati">⟳</button></div></div>
   <div class="chi" role="group" aria-label="Per chi" id="chiBar"></div>
 </header>
 <main id="main"></main>
@@ -131,6 +138,13 @@ let dati=null;leggiHash();try{dati=JSON.parse(localStorage.getItem('dati'))}catc
 // accesso negato (PIN mai inserito, accesso revocato o sostituito): si torna alla richiesta del PIN
 function negato(){const aveva=!!localStorage.getItem('t');localStorage.removeItem('t');localStorage.removeItem('dati');dati=null;st.pin=true;
   st.errore=aveva?'Questo telefono non ha più accesso. Chiedi un PIN nuovo a chi ti ha mandato il link.':null}
+async function primoAccesso(api){
+  try{const r=await fetch(api,{method:'POST',body:JSON.stringify({azione:'primo_accesso'})});const j=await r.json();
+    localStorage.setItem('api',api);localStorage.removeItem('dati');dati=null;
+    if(j.ok){localStorage.setItem('t',j.accesso.chiave);st.pin=false;st.errore=null;st.pag='prepara';disegna();await carica();return}
+    st.pin=true;st.errore=String(j.errore||'').replace(/^Error: /,'');disegna()}
+  catch(e){alert('Non riesco a collegarmi allo script: controlla l\'indirizzo e che il deployment sia "Chiunque".')}
+}
 async function entraConPin(){
   const pin=($('#pinIn').value||'').replace(/\D/g,'');if(pin.length!==6){alert('Il PIN è di 6 cifre');return}
   $('#pinOk').disabled=true;$('#pinOk').textContent='Controllo…';
@@ -166,6 +180,100 @@ async function creaInvito(){
     st.invito={nome,pin:j.invito.pin,testo:`Ciao ${nome}, ecco la nostra app della dieta.\n1) Apri questo link sul telefono: ${link}\n2) Scrivi il PIN: ${j.invito.pin}\nIl PIN vale ${quando} e si usa una volta sola.`};
     await carica();
   }catch(e){alert('Non sono riuscito: '+e.message)}
+}
+// ---- Prepara la dieta (solo amministratore): Persone, Menu, Sostituzioni scritti dall'app
+const PASTI=['Colazione','Spuntino','Pranzo','Merenda','Cena'];
+const ALIMENTI=['Pasta di semola','Pasta integrale','Riso','Farro','Orzo','Pane','Pane integrale','Fette biscottate','Crackers','Patate','Legumi secchi','Legumi freschi','Pollo','Tacchino','Manzo magro','Pesce','Uova','Ricotta','Mozzarella','Parmigiano','Prosciutto crudo','Bresaola','Latte parzialmente scremato','Yogurt bianco','Frutta fresca','Verdura','Olio extravergine','Caffè o tè','Cous cous','Bulgur','Avocado','Porri','Frutta secca'];
+const DOSI=['g','ml','1 cucchiaio','2 cucchiai','1 cucchiaino','1 n°','2 n°','a volontà','q.b.'];
+function edCarica(){
+  const P=persone();const nomi=P.length?P.map(p=>p.nome):['Persona 1'];
+  const conv=(nome,fissi)=>tabella(nome).map(r=>({...Object.fromEntries(fissi.map(k=>[k,r[k]||''])),q:P.map(p=>r[p.col]||''),note:r.note||''}));
+  const menu=conv('Menu',['giorno','pasto','ora','voce']);
+  const sost=conv('Sostituzioni',['tabella','gruppo','voce']);
+  st.ed={persone:nomi,menu,sost:sost.filter(r=>r.tabella!=='Regola'),regole:sost.filter(r=>r.tabella==='Regola').map(r=>r.voce).join('\n'),giorno:oggi(),sez:'menu',sporco:false};
+}
+function edInput(path,val,ph,extra=''){return `<input data-ed="${path}" value="${esc(val)}" placeholder="${esc(ph)}" ${extra}>`}
+function edMenuHTML(){
+  const E=st.ed,g=E.giorno,N=E.persone;
+  let h=`<div class="giorni">${ORDINE.map(x=>`<button class="chip" style="border-color:var(--line);color:var(--ink)" data-edg="${x}" aria-pressed="${x===g}">${NOMI[x].slice(0,3)}</button>`).join('')}</div><h2>${NOMI[g]}</h2>`;
+  PASTI.forEach(pa=>{
+    const idx=E.menu.map((r,i)=>i).filter(i=>E.menu[i].giorno===g&&E.menu[i].pasto===pa);
+    const ora=idx.length?E.menu[idx[0]].ora:'';
+    h+=`<section class="pasto ed"><h3>${pa}<small><input data-edora="${pa}" value="${esc(ora)}" placeholder="ora, es. 13:00" style="width:120px"></small></h3>`;
+    idx.forEach(i=>{const r=E.menu[i];
+      h+=`<div class="voce edr">${edInput(`menu.${i}.voce`,r.voce,'Alimento','list="dlAlim" class="edv"')}<button class="x" data-edx="menu.${i}" aria-label="Togli">✕</button>
+      <div class="edq">${N.map((n,k)=>`<label>${esc(n)}${edInput(`menu.${i}.q.${k}`,r.q[k]||'','es. 80 g','list="dlDosi"')}</label>`).join('')}</div>
+      ${edInput(`menu.${i}.note`,r.note,'Note: oppure… / vedi Tab. I','class="edn"')}</div>`});
+    h+=`<div class="voce"><button class="btn piccolo" data-edadd="${pa}">+ Aggiungi alimento</button></div></section>`;
+  });
+  const nota=E.menu.findIndex(r=>r.giorno===g&&r.pasto==='Nota');
+  h+=`<label class="edl">Nota del giorno<textarea data-ed="nota.${g}" rows="2">${esc(nota>=0?E.menu[nota].voce:'')}</textarea></label>`;
+  h+=`<div class="riassunto">Copia tutto ${NOMI[g].toLowerCase()} su: <select id="edCopia"><option value="">scegli…</option><option value="tutti">tutti gli altri giorni</option>${ORDINE.filter(x=>x!==g).map(x=>`<option value="${x}">${NOMI[x]}</option>`).join('')}</select> <button class="btn piccolo" id="edCopiaOk">Copia</button></div>`;
+  return h;
+}
+function edSostHTML(){
+  const E=st.ed,N=E.persone;
+  let h='<p class="nota">Ogni riga è un alimento che può sostituirne un altro. "Tabella" è il numero che Gilda usa (I, II, III…), "Gruppo" la famiglia (es. Carboidrati).</p>';
+  E.sost.forEach((r,i)=>{h+=`<div class="voce edr" style="border:1px solid var(--line);border-radius:12px;margin:8px 0">${edInput(`sost.${i}.voce`,r.voce,'Alimento','list="dlAlim" class="edv"')}<button class="x" data-edx="sost.${i}" aria-label="Togli">✕</button><div class="edq">${edInput(`sost.${i}.tabella`,r.tabella,'Tab. (I, II…)')}${edInput(`sost.${i}.gruppo`,r.gruppo,'Gruppo')}</div>
+    <div class="edq">${N.map((n,k)=>`<label>${esc(n)}${edInput(`sost.${i}.q.${k}`,r.q[k]||'','es. 80 g','list="dlDosi"')}</label>`).join('')}</div>${edInput(`sost.${i}.note`,r.note,'Note','class="edn"')}</div>`});
+  h+=`<button class="btn piccolo" id="edSostAdd">+ Aggiungi sostituzione</button>`;
+  h+=`<label class="edl">Regole generali (una per riga, come sul retro del foglio)<textarea data-ed="regole" rows="6">${esc(E.regole)}</textarea></label>`;
+  return h;
+}
+function edPersoneHTML(){
+  const E=st.ed;
+  return `<p class="nota">Le persone che seguono la dieta. Ognuna ha la sua colonna di dosi.</p>${E.persone.map((n,k)=>`<div class="edp">${edInput(`persone.${k}`,n,'Nome')}${E.persone.length>1?`<button class="x" data-edpx="${k}" aria-label="Togli">✕</button>`:''}</div>`).join('')}<button class="btn piccolo" id="edPAdd">+ Aggiungi persona</button>`;
+}
+function preparaHTML(){
+  if(!dati?.admin)return '<p>Solo chi gestisce il foglio può preparare la dieta.</p>';
+  if(!st.ed)edCarica();const E=st.ed;
+  let h=`<h2>Prepara la dieta</h2><div class="data">Scrivi alimenti e dosi come sul foglio di Gilda. Poi premi Salva.</div>
+  <div class="giorni">${[['menu','Menu'],['sost','Sostituzioni'],['persone','Persone']].map(([k,t])=>`<button class="chip" style="border-color:var(--line);color:var(--ink)" data-edsez="${k}" aria-pressed="${E.sez===k}">${t}</button>`).join('')}</div>`;
+  h+=E.sez==='menu'?edMenuHTML():E.sez==='sost'?edSostHTML():edPersoneHTML();
+  h+=`<datalist id="dlAlim">${[...new Set([...E.menu.map(r=>r.voce),...ALIMENTI])].filter(Boolean).map(a=>`<option value="${esc(a)}">`).join('')}</datalist><datalist id="dlDosi">${DOSI.map(a=>`<option value="${esc(a)}">`).join('')}</datalist>`;
+  h+=`<div class="edsalva">${E.sporco?'<span>Modifiche non salvate</span>':'<span>Tutto salvato</span>'}<button class="btn" id="edSalva">Salva nel foglio</button><button class="btn" id="edAnnulla" style="background:#555">Annulla</button></div>`;
+  return h;
+}
+function edSet(path,val){
+  const E=st.ed,p=path.split('.');E.sporco=true;
+  if(p[0]==='regole'){E.regole=val;return}
+  if(p[0]==='persone'){E.persone[+p[1]]=val;return}
+  if(p[0]==='nota'){const g=p[1];let i=E.menu.findIndex(r=>r.giorno===g&&r.pasto==='Nota');
+    if(i<0){if(!val.trim())return;E.menu.push({giorno:g,pasto:'Nota',ora:'',voce:'',q:[],note:''});i=E.menu.length-1}E.menu[i].voce=val;return}
+  const arr=p[0]==='menu'?E.menu:E.sost,r=arr[+p[1]];
+  if(p[2]==='q')r.q[+p[3]]=val;else r[p[2]]=val;
+}
+function edRighe(){
+  const E=st.ed,N=E.persone.map(n=>n.trim()).filter(Boolean),cols=N.map(chiave);
+  const ord=(a,b)=>ORDINE.indexOf(a.giorno)-ORDINE.indexOf(b.giorno)||[...PASTI,'Nota'].indexOf(a.pasto)-[...PASTI,'Nota'].indexOf(b.pasto);
+  const pieno=r=>(r.voce||'').trim();
+  const menu=[['giorno','pasto','ora','voce',...cols,'note'],...E.menu.filter(pieno).map((r,i)=>({r,i})).sort((a,b)=>ord(a.r,b.r)||a.i-b.i).map(({r})=>[r.giorno,r.pasto,r.ora,r.voce.trim(),...N.map((n,k)=>(r.q[k]||'').trim()),(r.note||'').trim()])];
+  const sost=[['tabella','gruppo','voce',...cols,'note'],...E.sost.filter(pieno).map(r=>[r.tabella,r.gruppo,r.voce.trim(),...N.map((n,k)=>(r.q[k]||'').trim()),r.note||'']),...E.regole.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>['Regola','',x,...N.map(()=>''),''])];
+  return {persone:[['nome'],...N.map(n=>[n])],menu,sostituzioni:sost};
+}
+async function edSalva(){
+  const b=$('#edSalva');b.disabled=true;b.textContent='Salvo…';
+  const ok=await invia({azione:'salva_dieta',...edRighe()});
+  if(ok){st.ed=null;await carica();edCarica();disegna();alert('Dieta salvata. La trovi in Oggi e Settimana.')}else{b.disabled=false;b.textContent='Salva nel foglio'}
+}
+function edClick(b){
+  const E=st.ed;if(!E)return false;
+  if(b.dataset.edg){E.giorno=b.dataset.edg}
+  else if(b.dataset.edsez){E.sez=b.dataset.edsez}
+  else if(b.dataset.edadd){const pa=b.dataset.edadd,ora=(E.menu.find(r=>r.giorno===E.giorno&&r.pasto===pa)||{}).ora||'';
+    let at=-1;E.menu.forEach((r,i)=>{if(r.giorno===E.giorno&&r.pasto===pa)at=i});const nuovo={giorno:E.giorno,pasto:pa,ora,voce:'',q:E.persone.map(()=>''),note:''};
+    if(at<0)E.menu.push(nuovo);else E.menu.splice(at+1,0,nuovo);E.sporco=true;disegna();const ins=[...document.querySelectorAll(`[data-edadd="${pa}"]`)][0]?.closest('section')?.querySelectorAll('.edv');ins?.[ins.length-1]?.focus();return true}
+  else if(b.dataset.edx){const [a,i]=b.dataset.edx.split('.');(a==='menu'?E.menu:E.sost).splice(+i,1);E.sporco=true}
+  else if(b.dataset.edpx){const k=+b.dataset.edpx;if(!confirm('Togliere '+(E.persone[k]||'questa persona')+' e le sue dosi?'))return true;E.persone.splice(k,1);[...E.menu,...E.sost].forEach(r=>r.q.splice(k,1));E.sporco=true}
+  else if(b.id==='edPAdd'){E.persone.push('');[...E.menu,...E.sost].forEach(r=>r.q.push(''));E.sporco=true}
+  else if(b.id==='edSostAdd'){E.sost.push({tabella:E.sost.at(-1)?.tabella||'I',gruppo:E.sost.at(-1)?.gruppo||'',voce:'',q:E.persone.map(()=>''),note:''});E.sporco=true}
+  else if(b.id==='edCopiaOk'){const v=$('#edCopia').value;if(!v)return true;const dest=v==='tutti'?ORDINE.filter(x=>x!==E.giorno):[v];
+    if(!confirm('Sostituire il menu di '+(v==='tutti'?'tutti gli altri giorni':NOMI[v])+' con quello di '+NOMI[E.giorno]+'?'))return true;
+    const src=E.menu.filter(r=>r.giorno===E.giorno);E.menu=E.menu.filter(r=>!dest.includes(r.giorno));dest.forEach(d=>src.forEach(r=>E.menu.push({...r,giorno:d,q:[...r.q]})));E.sporco=true}
+  else if(b.id==='edSalva'){edSalva();return true}
+  else if(b.id==='edAnnulla'){if(E.sporco&&!confirm('Buttare le modifiche non salvate?'))return true;edCarica()}
+  else return false;
+  disegna();return true;
 }
 async function carica(){
   const api=localStorage.getItem('api');if(!api)return;
@@ -380,7 +488,7 @@ function giornoHTML(g,isOggi){
   const cur=isOggi?pastoCorrente():'';
   let h=vis.map(p=>`<section class="pasto${p.nome===cur?' ora':''}"><h3>${esc(p.nome)}<small>${esc(p.ora)}${p.nome===cur?' · adesso':''}</small></h3>${p.voci.map(voceHTML).join('')}</section>`).join('');
   if(nota&&f==='Tutto')h+=`<div class="riassunto">${esc(nota.voce)}</div>`;
-  return h||'<p>Nessun dato per questo giorno.</p>';
+  return h||(dati?.admin?'<p>Nessun menu per questo giorno. Premi ✏️ in alto per prepararlo.</p>':'<p>Nessun dato per questo giorno.</p>');
 }
 function barra(){
   return `<div class="bar" role="group" aria-label="Mostra">${['Tutto','Pranzo','Cena','Sostituzioni'].map(x=>`<button class="chip" data-f="${x}" aria-pressed="${st.filtro===x}">${x}</button>`).join('')}</div>`;
@@ -399,7 +507,7 @@ function disegna(){
   const P=persone();chiSel();
   $('#chiBar').innerHTML=P.length>1?[['tutti',TUTTI()],...P.map(p=>[p.nome,p.nome])].map(([k,n])=>`<button class="chip" data-chi="${esc(k)}" aria-pressed="${st.chi===k}">${esc(n)}</button>`).join(''):'';
   document.querySelectorAll('[data-pag]').forEach(b=>{if(b.dataset.pag===st.pag)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  const m=$('#main');$('#accBtn').hidden=!dati?.admin;
+  const m=$('#main');$('#accBtn').hidden=!dati?.admin;$('#edBtn').hidden=!dati?.admin;
   if(!localStorage.getItem('api')&&!dati){m.innerHTML=setupHTML();return}
   if(st.pin){m.innerHTML=pinHTML();return}
   if(!dati){m.innerHTML=st.errore?`<p class="stato err">${esc(st.errore)}</p>`+setupHTML():'<p>Carico i dati…</p>';return}
@@ -417,6 +525,7 @@ function disegna(){
   }else if(st.pag==='ricette'){h+=ricetteHTML()
   }else if(st.pag==='documenti'){h+=documentiHTML()
   }else if(st.pag==='accessi'){h+=accessiHTML()
+  }else if(st.pag==='prepara'){h+=preparaHTML()
   }else{
     h+='<h2>Sostituzioni</h2><div class="data">Tabelle di Gilda</div>'+sostHTML();
   }
@@ -431,7 +540,7 @@ function setupHTML(){
   <p>Questa app legge la dieta da un foglio Google che resta tuo. Se qualcuno ti ha mandato un link già pronto, aprilo e basta.</p>
   <p><b>Prima volta?</b> Fai una copia del foglio modello e segui le istruzioni nella sua prima scheda (5 minuti):</p>
   <p><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="${MODELLO}" target="_blank" rel="noopener">Copia il foglio modello</a></p>
-  <p>Alla fine incolla qui l'indirizzo dello script (finisce con /exec):</p>
+  <p>Alla fine incolla qui l'indirizzo dello script (finisce con /exec). Diventerai tu l'amministratore e potrai preparare la dieta e invitare altre persone.</p>
   <input id="apiIn" placeholder="incolla qui il link completo"><button class="btn" id="apiOk">Collega</button></div>`;
 }
 document.addEventListener('click',e=>{
@@ -463,6 +572,8 @@ document.addEventListener('click',e=>{
   else if(b.dataset.dom){const r=righe('Diario').find(x=>x.n==+b.dataset.dom);const nuovo=r.stato==='fatta'?'':'fatta';
     const riga=[r.data,r.ora,r.chi,r.tipo,r.testo,r.kg,nuovo];b.disabled=true;invia({scheda:'Diario',azione:'aggiorna',riga_n:r.n,riga}).then(carica);return}
   else if(b.id==='docBtn'){st.pag='documenti';scrollTo(0,0)}
+  else if(b.id==='edBtn'){st.pag='prepara';scrollTo(0,0)}
+  else if(st.pag==='prepara'&&edClick(b))return;
   else if(b.id==='accBtn'){st.pag='accessi';st.invito=null;scrollTo(0,0)}
   else if(b.id==='pinOk'){entraConPin();return}
   else if(b.id==='invOk'){creaInvito();return}
@@ -470,11 +581,13 @@ document.addEventListener('click',e=>{
   else if(b.id==='invCopia'){navigator.clipboard.writeText($('#invTesto').value).then(()=>{b.textContent='Copiato ✓'});return}
   else if(b.id==='invShare'){const t=$('#invTesto').value;if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>alert('Testo copiato: incollalo in WhatsApp.'));return}
   else if(b.id==='agg'){st.errore=null;carica();return}
-  else if(b.id==='apiOk'){const v=$('#apiIn').value.trim();const i=v.indexOf('#');if(i>=0&&salvaLink(new URLSearchParams(v.slice(i+1)))){disegna();carica()}else alert('Incolla il link completo (quello che contiene #api=)');return}
+  else if(b.id==='apiOk'){const v=$('#apiIn').value.trim();const i=v.indexOf('#');if(i>=0&&salvaLink(new URLSearchParams(v.slice(i+1)))){disegna();carica()}else if(/^https:\/\/script\.google\.com\/\S+\/exec$/.test(v)){primoAccesso(v)}else alert('Incolla l\'indirizzo che finisce con /exec, oppure il link completo che ti hanno mandato');return}
   else return;
   disegna();
 });
-document.addEventListener('input',e=>{if(e.target.id==='cercaRic'){st.q=e.target.value;const pos=e.target.selectionStart;disegna();const i=$('#cercaRic');i.focus();i.setSelectionRange(pos,pos)}});
+document.addEventListener('input',e=>{const p=e.target.dataset?.ed;if(p&&st.ed){edSet(p,e.target.value);const s=$('.edsalva span');if(s)s.textContent='Modifiche non salvate';return}
+  if(e.target.dataset?.edora&&st.ed){const pa=e.target.dataset.edora;st.ed.menu.forEach(r=>{if(r.giorno===st.ed.giorno&&r.pasto===pa)r.ora=e.target.value});st.ed.sporco=true;return}
+  if(e.target.id==='cercaRic'){st.q=e.target.value;const pos=e.target.selectionStart;disegna();const i=$('#cercaRic');i.focus();i.setSelectionRange(pos,pos)}});
 document.addEventListener('change',e=>{
   if(e.target.id==='docFile'){const f=e.target.files[0];if(!f)return;
     if(f.size>20e6){alert('Il file è troppo grande (max 20 MB).');return}
@@ -508,7 +621,7 @@ document.addEventListener('submit',async e=>{
     if(await invia({scheda:'Diario',azione:'aggiungi',riga})){dati.schede.Diario.push(riga);st.tipo=null;disegna();carica()}else btn.disabled=false}
 });
 // a mezzanotte, o quando si riapre l'app, si torna a "Tutto" sul giorno giusto
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!st.tipo&&!st.riep&&!st.ricForm){st.filtro='Tutto';st.giorno=null;disegna();carica()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!st.tipo&&!st.riep&&!st.ricForm&&st.pag!=='prepara'){st.filtro='Tutto';st.giorno=null;disegna();carica()}});
 new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',$('#hdr').offsetHeight+'px')).observe($('#hdr'));
 disegna();carica();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
