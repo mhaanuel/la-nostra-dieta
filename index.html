@@ -81,6 +81,10 @@ textarea{width:100%;min-height:80px;font:inherit;color:inherit}
 .legenda{font-size:13px;color:var(--mut);display:flex;gap:14px}
 .mini{border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:36px;padding:0 12px;font-size:14px}
 .ok{background:var(--g);color:var(--gi);border-color:var(--g)}
+.azioni{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.riep{width:100%;border:0;background:var(--acc);color:#fff;border-radius:14px;min-height:52px;font-weight:700;font-size:16px;margin:0 0 12px}
+#stampa{display:none}
+@media print{body>*:not(#stampa){display:none!important}#stampa{display:block;white-space:pre-wrap;font:15px/1.5 Georgia,serif;color:#000;padding:20px}body{padding:0;background:#fff}}
 </style>
 </head>
 <body>
@@ -169,13 +173,16 @@ function diarioHTML(){
   const R=righe('Diario');
   let h='<h2>Diario</h2><div class="data">Pesate, malesseri, domande per Gilda e note.</div>';
   if(!dati?.schede?.Diario)return h+'<p class="stato err">Manca la scheda Diario nel foglio.</p>';
+  h+=`<button class="riep" id="apriRiep">📤 Riepilogo per Gilda</button>`;
+  if(st.riep)h+=riepHTML();
   h+=`<div class="tipi" role="group" aria-label="Nuova voce">${TIPI.map(([t,i])=>`<button data-tipo="${t}" aria-pressed="${st.tipo===t}"><span>${i}</span>${t==='Domanda'?'Per Gilda':t}</button>`).join('')}</div>`;
   if(st.tipo){
-    const chiDef=st.chi==='m'?'Maria Pia':'Ettore';
-    h+=`<form class="form" id="fDiario"><div class="campo"><select id="dChi"><option${chiDef==='Ettore'?' selected':''}>Ettore</option><option${chiDef==='Maria Pia'?' selected':''}>Maria Pia</option>${st.tipo==='Pesata'?'':'<option>Tutti e due</option>'}</select><input id="dData" type="date" value="${oggiISO()}"></div>`
-     +(st.tipo==='Pesata'?`<div class="campo"><input id="dKg" inputmode="decimal" placeholder="Peso in kg, es. 84,7" required></div>`:'')
-     +`<textarea id="dTesto" placeholder="${st.tipo==='Pesata'?'Nota (facoltativa)':st.tipo==='Malessere'?'Cosa e quando, dopo quale pasto…':st.tipo==='Domanda'?'La domanda da fare a Gilda…':'Scrivi la nota…'}"${st.tipo==='Pesata'?'':' required'}></textarea>
-     <p style="display:flex;gap:8px;margin:8px 0 0"><button class="btn">Salva</button><button type="button" class="mini" data-tipo="">Annulla</button></p></form>`;
+    const ed=st.edit;const chiDef=ed?ed.chi:st.chi==='m'?'Maria Pia':'Ettore';
+    h+=`<form class="form" id="fDiario"><div class="campo"><select id="dChi"><option${chiDef==='Ettore'?' selected':''}>Ettore</option><option${chiDef==='Maria Pia'?' selected':''}>Maria Pia</option>${st.tipo==='Pesata'?'':`<option${chiDef==='Tutti e due'?' selected':''}>Tutti e due</option>`}</select><input id="dData" type="date" value="${ed?ed.data:oggiISO()}"></div>`
+     +(ed?`<p class="data" style="margin:0 0 6px">✎ Stai modificando una voce del ${esc(dataIT(ed.data))}</p>`:'')
+     +(st.tipo==='Pesata'?`<div class="campo"><input id="dKg" inputmode="decimal" placeholder="Peso in kg, es. 84,7" value="${ed?esc(ed.kg):''}" required></div>`:'')
+     +`<textarea id="dTesto" placeholder="${st.tipo==='Pesata'?'Nota (facoltativa)':st.tipo==='Malessere'?'Cosa e quando, dopo quale pasto…':st.tipo==='Domanda'?'La domanda da fare a Gilda…':'Scrivi la nota…'}"${st.tipo==='Pesata'?'':' required'}>${ed?esc(ed.testo):''}</textarea>
+     <p style="display:flex;gap:8px;margin:8px 0 0"><button class="btn">Salva</button><button type="button" class="mini" data-tipo="">Annulla</button>${ed?`<button type="button" class="mini" id="cancVoce" style="margin-left:auto;color:var(--acc)">🗑 Cancella</button>`:''}</p></form>`;
   }
   const P=R.filter(r=>r.tipo==='Pesata'&&(st.chi==='tutti'||r.chi===(st.chi==='e'?'Ettore':'Maria Pia')));
   const aperte=R.filter(r=>r.tipo==='Domanda'&&r.stato!=='fatta');
@@ -188,8 +195,46 @@ function diarioHTML(){
   L.sort((a,b)=>(b.data+b.ora).localeCompare(a.data+a.ora));
   if(fd==='Domande')L.sort((a,b)=>(a.stato==='fatta')-(b.stato==='fatta'));
   const ic=Object.fromEntries(TIPI);
-  h+=L.length?`<div class="lista">${L.map(r=>`<div class="voceD${r.tipo==='Domanda'?' domanda'+(r.stato==='fatta'?'':' aperta'):''}"><div class="meta">${ic[r.tipo]||''} ${esc(dataIT(r.data))} ${esc(r.ora)} · ${esc(r.chi)}</div>${r.tipo==='Pesata'?`<div class="nome">${esc(r.kg)} kg</div>`:''}<div${r.tipo==='Domanda'&&r.stato==='fatta'?' style="text-decoration:line-through;color:var(--mut)"':''}>${esc(r.testo)}</div>${r.tipo==='Domanda'?`<p style="margin:6px 0 0"><button class="mini${r.stato==='fatta'?'':' ok'}" data-dom="${r.n}">${r.stato==='fatta'?'Riapri':'✓ Chiesta a Gilda'}</button></p>`:''}</div>`).join('')}</div>`:'<p>Ancora niente qui.</p>';
+  h+=L.length?`<div class="lista">${L.map(r=>`<div class="voceD${r.tipo==='Domanda'?' domanda'+(r.stato==='fatta'?'':' aperta'):''}"><div class="meta">${ic[r.tipo]||''} ${esc(dataIT(r.data))} ${esc(r.ora)} · ${esc(r.chi)}</div>${r.tipo==='Pesata'?`<div class="nome">${esc(r.kg)} kg</div>`:''}<div${r.tipo==='Domanda'&&r.stato==='fatta'?' style="text-decoration:line-through;color:var(--mut)"':''}>${esc(r.testo)}</div><div class="azioni">${r.tipo==='Domanda'?`<button class="mini${r.stato==='fatta'?'':' ok'}" data-dom="${r.n}">${r.stato==='fatta'?'Riapri':'✓ Chiesta a Gilda'}</button>`:''}<button class="mini" data-mod="${r.n}">✎ Modifica</button></div></div>`).join('')}</div>`:'<p>Ancora niente qui.</p>';
   return h;
+}
+function ultimaVisita(){const p=(dati?.visite||[]).map(x=>new Date(x.inizio)).filter(d=>d<new Date()).sort((a,b)=>b-a)[0];return p}
+function isoDi(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function riepTesto(){
+  const r=st.riep;const chi=r.chi;const da=r.da;
+  const nomi=chi==='Tutti e due'?['Ettore','Maria Pia']:[chi];
+  const R=righe('Diario').filter(x=>x.data>=da).sort((a,b)=>(a.data+a.ora).localeCompare(b.data+b.ora));
+  let t=`Diario dieta – riepilogo per la Dr.ssa Gilda Consorti\nDal ${dataIT(da)} al ${dataIT(oggiISO())}\n`;
+  nomi.forEach(n=>{
+    const mio=R.filter(x=>x.chi===n||x.chi==='Tutti e due');
+    t+=`\n=== ${n.toUpperCase()} ===\n`;
+    const P=mio.filter(x=>x.tipo==='Pesata');
+    if(P.length){const f=v=>parseFloat(String(v).replace(',','.'));const d=f(P[P.length-1].kg)-f(P[0].kg);
+      t+=`\nPeso: da ${P[0].kg} kg (${dataIT(P[0].data)}) a ${P[P.length-1].kg} kg (${dataIT(P[P.length-1].data)})`+(P.length>1?`, differenza ${d>0?'+':''}${d.toFixed(1).replace('.',',')} kg`:'')+'\n';
+      P.forEach(x=>t+=`- ${dataIT(x.data)}: ${x.kg} kg${x.testo?' ('+x.testo+')':''}\n`)}
+    else t+='\nPeso: nessuna pesata nel periodo\n';
+    const M=mio.filter(x=>x.tipo==='Malessere');
+    t+=`\nMalesseri:${M.length?'':' nessuno'}\n`;M.forEach(x=>t+=`- ${dataIT(x.data)} ${x.ora}: ${x.testo}\n`);
+    const D=R.filter(x=>x.tipo==='Domanda'&&x.stato!=='fatta'&&(x.chi===n||x.chi==='Tutti e due'));
+    t+=`\nDomande:${D.length?'':' nessuna'}\n`;D.forEach(x=>t+=`- ${x.testo}\n`);
+    if(r.note){const N=righe('Diario').filter(x=>x.tipo==='Nota'&&(x.chi===n||x.chi==='Tutti e due')&&(x.data>=da||/farmac/i.test(x.testo)));
+      if(N.length){t+='\nNote:\n';N.forEach(x=>t+=`- ${x.testo}\n`)}}
+  });
+  return t;
+}
+function riepHTML(){
+  const r=st.riep;
+  return `<div class="form"><div class="campo"><select id="rChi">${['Ettore','Maria Pia','Tutti e due'].map(x=>`<option${r.chi===x?' selected':''}>${x}</option>`).join('')}</select><input id="rDa" type="date" value="${r.da}"></div>
+  <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px"><input type="checkbox" id="rNote"${r.note?' checked':''} style="width:22px;height:22px"> Aggiungi le note (anche i farmaci)</label>
+  <textarea id="rTesto" style="min-height:220px;font-size:14px">${esc(riepTesto())}</textarea>
+  <p class="data" style="margin:4px 0 8px">Puoi correggere il testo prima di mandarlo.</p>
+  <div class="azioni"><button class="btn" id="rShare">Condividi</button><button class="mini" id="rCopia">Copia</button><button class="mini" id="rStampa">Stampa / PDF</button><button class="mini" id="rChiudi">Chiudi</button></div></div>`;
+}
+async function trovaRiga(n){ // rilegge il foglio e ritrova la stessa voce, anche se nel frattempo le righe sono cambiate
+  const vecchia=righe('Diario').find(x=>x.n==n);await carica();
+  const ora=righe('Diario').find(x=>['data','ora','chi','tipo','testo','kg'].every(k=>x[k]===vecchia?.[k]));
+  if(!ora){alert('Questa voce è stata cambiata da un altro telefono. Ricontrolla e riprova.');return null}
+  return ora;
 }
 function tabella(nome){
   const t=dati?.schede?.[nome];if(!t||!t.length)return[];
@@ -266,8 +311,16 @@ document.addEventListener('click',e=>{
   else if(b.dataset.pag){st.pag=b.dataset.pag;st.filtro='Tutto';scrollTo(0,0)}
   else if(b.dataset.f){st.filtro=b.dataset.f}
   else if(b.dataset.g){st.giorno=b.dataset.g}
-  else if(b.dataset.tipo!==undefined){st.tipo=b.dataset.tipo||null}
+  else if(b.dataset.tipo!==undefined){st.tipo=b.dataset.tipo||null;st.edit=null}
   else if(b.dataset.fd){st.fd=b.dataset.fd}
+  else if(b.dataset.mod){const r=righe('Diario').find(x=>x.n==+b.dataset.mod);st.edit=r;st.tipo=r.tipo;disegna();scrollTo({top:0,behavior:'smooth'});return}
+  else if(b.id==='cancVoce'){if(!confirm('Cancello questa voce dal diario?'))return;b.disabled=true;
+    trovaRiga(st.edit.n).then(r=>r&&invia({scheda:'Diario',azione:'cancella',riga_n:r.n})).then(ok=>{if(ok){st.edit=null;st.tipo=null}carica()});return}
+  else if(b.id==='apriRiep'){const u=ultimaVisita();const d=u||new Date(Date.now()-30*864e5);st.riep=st.riep?null:{chi:st.chi==='m'?'Maria Pia':st.chi==='e'?'Ettore':'Tutti e due',da:isoDi(d),note:false}}
+  else if(b.id==='rChiudi'){st.riep=null}
+  else if(b.id==='rCopia'){navigator.clipboard.writeText($('#rTesto').value).then(()=>{b.textContent='Copiato ✓'});return}
+  else if(b.id==='rShare'){const t=$('#rTesto').value;if(navigator.share)navigator.share({title:'Diario dieta',text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>alert('Testo copiato: incollalo in WhatsApp o nella mail.'));return}
+  else if(b.id==='rStampa'){let el=$('#stampa');if(!el){el=document.createElement('div');el.id='stampa';document.body.appendChild(el)}el.textContent=$('#rTesto').value;print();return}
   else if(b.dataset.spunta){const it=dati.spesa.find(x=>x.id===b.dataset.spunta);it.fatto=!it.fatto;disegna();invia({azione:'spesa_spunta',id:it.id,fatto:it.fatto}).then(carica);return}
   else if(b.id==='pulisci'){dati.spesa=dati.spesa.filter(x=>!x.fatto);disegna();invia({azione:'spesa_pulisci'}).then(carica);return}
   else if(b.dataset.dom){const r=righe('Diario').find(x=>x.n==+b.dataset.dom);const nuovo=r.stato==='fatta'?'':'fatta';
@@ -277,16 +330,24 @@ document.addEventListener('click',e=>{
   else return;
   disegna();
 });
+document.addEventListener('change',e=>{
+  if(!st.riep)return;const id=e.target.id;
+  if(id==='rChi')st.riep.chi=e.target.value;else if(id==='rDa')st.riep.da=e.target.value;else if(id==='rNote')st.riep.note=e.target.checked;else return;
+  $('#rTesto').value=riepTesto();
+});
 document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target;const btn=f.querySelector('.btn');
   if(f.id==='fSpesa'){const v=$('#inSpesa').value.trim();if(!v)return;btn.disabled=true;
     (dati.spesa=dati.spesa||[]).unshift({id:'tmp',titolo:v,fatto:false});disegna();await invia({azione:'spesa_aggiungi',titolo:v});carica();setTimeout(()=>$('#inSpesa')?.focus(),50)}
   if(f.id==='fDiario'){let kg='';if(st.tipo==='Pesata'){kg=$('#dKg').value.trim().replace('.',',');if(!/^\d{2,3}(,\d{1,2})?$/.test(kg)){alert('Scrivi il peso così: 84,7');return}}
-    btn.disabled=true;const riga=[$('#dData').value||oggiISO(),oraNow(),$('#dChi').value,st.tipo,$('#dTesto').value.trim(),kg,''];
+    btn.disabled=true;const ed=st.edit;
+    const riga=[$('#dData').value||oggiISO(),ed?ed.ora:oraNow(),$('#dChi').value,st.tipo,$('#dTesto').value.trim(),kg,ed?ed.stato:''];
+    if(ed){const r=await trovaRiga(ed.n);if(!r){btn.disabled=false;return}
+      if(await invia({scheda:'Diario',azione:'aggiorna',riga_n:r.n,riga})){st.edit=null;st.tipo=null;carica()}else btn.disabled=false;return}
     if(await invia({scheda:'Diario',azione:'aggiungi',riga})){dati.schede.Diario.push(riga);st.tipo=null;disegna();carica()}else btn.disabled=false}
 });
 // a mezzanotte, o quando si riapre l'app, si torna a "Tutto" sul giorno giusto
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!st.tipo){st.filtro='Tutto';st.giorno=null;disegna();carica()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!st.tipo&&!st.riep){st.filtro='Tutto';st.giorno=null;disegna();carica()}});
 new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',$('#hdr').offsetHeight+'px')).observe($('#hdr'));
 disegna();carica();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
