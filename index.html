@@ -13,7 +13,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#10201a);--ink:light-dark(#18241f,#eaf1ec);--mut:light-dark(#5b6b63,#9fb2a8);--line:light-dark(#dfe6e2,#28403a);--card:light-dark(#ffffff,#162b23);--g:#1f4d3a;--gi:#f3f7f4;--acc:#e2483d;--soft:light-dark(#f2f6f3,#1b3229);--e:light-dark(#e7f0ff,#1d2c44);--m:light-dark(#fdeef3,#3a2230)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;line-height:1.15;margin:0}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -100,9 +100,9 @@ textarea{width:100%;min-height:80px;font:inherit;color:inherit}
 <nav class="basso" id="nav">
   <button data-pag="oggi"><span>📅</span>Oggi</button>
   <button data-pag="settimana"><span>🗓️</span>Settimana</button>
+  <button data-pag="sost"><span>🔁</span>Sostituz.</button>
   <button data-pag="spesa"><span>🛒</span>Spesa</button>
   <button data-pag="diario"><span>📓</span>Diario</button>
-  <button data-pag="sost"><span>🔁</span>Sostituz.</button>
 </nav>
 <script>
 const GIORNI=['domenica','lunedi','martedi','mercoledi','giovedi','venerdi','sabato'];
@@ -300,6 +300,7 @@ function disegna(){
   if(st.errore)h+=`<p class="stato err">${esc(st.errore)}</p>`;
   if(dati?.aggiornato)h+=`<p class="stato">Dati letti dal foglio il ${new Date(dati.aggiornato).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}.</p>`;
   m.innerHTML=h;
+  if(st.edit&&$('#dTesto')&&!$('#dTesto').dataset.pieno){$('#dTesto').value=st.edit.testo||'';$('#dTesto').dataset.pieno=1;if($('#dKg'))$('#dKg').value=st.edit.kg||''}
   document.querySelectorAll('.giorni [aria-pressed=true]').forEach(b=>{b.style.background='var(--g)';b.style.color='var(--gi)'});
 }
 function setupHTML(){
@@ -313,7 +314,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.g){st.giorno=b.dataset.g}
   else if(b.dataset.tipo!==undefined){st.tipo=b.dataset.tipo||null;st.edit=null}
   else if(b.dataset.fd){st.fd=b.dataset.fd}
-  else if(b.dataset.mod){const r=righe('Diario').find(x=>x.n==+b.dataset.mod);st.edit=r;st.tipo=r.tipo;disegna();scrollTo({top:0,behavior:'smooth'});return}
+  else if(b.dataset.mod){const r=righe('Diario').find(x=>x.n==+b.dataset.mod);st.edit=r;st.tipo=r.tipo;disegna();const f=$('#fDiario');f?.scrollIntoView({block:'center',behavior:'smooth'});return}
   else if(b.id==='cancVoce'){if(!confirm('Cancello questa voce dal diario?'))return;b.disabled=true;
     trovaRiga(st.edit.n).then(r=>r&&invia({scheda:'Diario',azione:'cancella',riga_n:r.n})).then(ok=>{if(ok){st.edit=null;st.tipo=null}carica()});return}
   else if(b.id==='apriRiep'){const u=ultimaVisita();const d=u||new Date(Date.now()-30*864e5);st.riep=st.riep?null:{chi:st.chi==='m'?'Maria Pia':st.chi==='e'?'Ettore':'Tutti e due',da:isoDi(d),note:false}}
