@@ -119,8 +119,9 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const st={pag:'oggi',filtro:'Tutto',giorno:null,chi:localStorage.getItem('chi')||'tutti'};
 
 // indirizzo del foglio: arriva una volta dal link (#api=...) e resta nel telefono
-(function(){const h=new URLSearchParams(location.hash.slice(1));const a=h.get('api');if(a){localStorage.setItem('api',a);history.replaceState(null,'',location.pathname)}})();
-let dati=null;try{dati=JSON.parse(localStorage.getItem('dati'))}catch(e){}
+function leggiHash(){const h=new URLSearchParams(location.hash.slice(1));const a=h.get('api');if(a){localStorage.setItem('api',a);localStorage.removeItem('dati');dati=null;history.replaceState(null,'',location.pathname);return true}}
+addEventListener('hashchange',()=>{if(leggiHash()){disegna();carica()}});
+let dati=null;leggiHash();try{dati=JSON.parse(localStorage.getItem('dati'))}catch(e){}
 
 async function carica(){
   const api=localStorage.getItem('api');if(!api)return;
