@@ -40,7 +40,7 @@ h2{font-size:26px;margin:4px 0 2px}
 .nome{font-weight:700}
 .dosi{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .dose{border-radius:8px;padding:2px 10px;font-size:15px}
-.dose.e{background:var(--e)}.dose.m{background:var(--m)}
+.dose{background:color-mix(in srgb,var(--pc) 14%,transparent)}
 .dose.no{opacity:.55}
 .nota{color:var(--mut);font-size:14px;font-style:italic;margin-top:4px}
 .riassunto{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:15px;margin:14px 0}
@@ -98,11 +98,7 @@ textarea{width:100%;min-height:80px;font:inherit;color:inherit}
 <body>
 <header id="hdr">
   <div class="top"><h1>La nostra dieta</h1><div><button class="ico" id="docBtn" title="Documenti" aria-label="Documenti">📄</button><button class="ico" id="agg" title="Aggiorna i dati" aria-label="Aggiorna i dati">⟳</button></div></div>
-  <div class="chi" role="group" aria-label="Per chi">
-    <button class="chip" data-chi="tutti">Tutti e due</button>
-    <button class="chip" data-chi="e">Ettore</button>
-    <button class="chip" data-chi="m">Maria Pia</button>
-  </div>
+  <div class="chi" role="group" aria-label="Per chi" id="chiBar"></div>
 </header>
 <main id="main"></main>
 <nav class="basso" id="nav">
@@ -114,6 +110,7 @@ textarea{width:100%;min-height:80px;font:inherit;color:inherit}
   <button data-pag="diario"><span>📓</span>Diario</button>
 </nav>
 <script>
+const MODELLO='https://docs.google.com/spreadsheets/d/1SOrv65W5IzjGcZfRHrbu6Nbp_VLgXFoMVUjJopAZoww/copy';
 const GIORNI=['domenica','lunedi','martedi','mercoledi','giovedi','venerdi','sabato'];
 const NOMI={lunedi:'Lunedì',martedi:'Martedì',mercoledi:'Mercoledì',giovedi:'Giovedì',venerdi:'Venerdì',sabato:'Sabato',domenica:'Domenica'};
 const ORDINE=['lunedi','martedi','mercoledi','giovedi','venerdi','sabato','domenica'];
@@ -135,6 +132,20 @@ async function carica(){
   }catch(e){st.errore='Non riesco a leggere il foglio ('+e.message+'). Uso i dati salvati nel telefono.'}
   $('#agg').textContent='⟳';disegna();
 }
+const COLORI=['#3b6fd8','#d0487a','#2e8b57','#c77700','#7a4fd0','#0b8a8a'];
+const chiave=x=>String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+function persone(){
+  const h=dati?.schede?.Menu?.[0]||[];const i=h.indexOf('voce'),j=h.indexOf('note');
+  const cols=i>=0&&j>i?h.slice(i+1,j):[];
+  const nomi=(dati?.schede?.Persone||[]).slice(1).map(r=>String(r[0]||'').trim()).filter(Boolean);
+  const L=nomi.length?nomi.map((n,k)=>({nome:n,col:cols[k]||chiave(n)})):cols.map(c=>({nome:c.replace(/_/g,' ').replace(/(^|\s)\S/g,x=>x.toUpperCase()),col:c}));
+  return L.map((p,k)=>({...p,colore:COLORI[k%COLORI.length]}));
+}
+const TUTTI=()=>persone().length===2?'Tutti e due':'Tutti';
+const eTutti=c=>c==='Tutti e due'||c==='Tutti';
+function chiSel(){const P=persone();if(st.chi==='e'||st.chi==='m'){st.chi=P[st.chi==='e'?0:1]?.nome||'tutti';localStorage.setItem('chi',st.chi)}
+  if(st.chi!=='tutti'&&!P.some(p=>p.nome===st.chi))st.chi='tutti';return st.chi==='tutti'?null:st.chi}
+function chiDefault(){return chiSel()||persone()[0]?.nome||''}
 async function invia(corpo){
   const api=localStorage.getItem('api');
   try{const r=await fetch(api,{method:'POST',body:JSON.stringify(corpo)});const j=await r.json();if(!j.ok)throw new Error(j.errore);return true}
@@ -174,9 +185,9 @@ function graficoPeso(P){
   const k0=Math.floor(Math.min(...pts.map(p=>p.kg))-1),k1=Math.ceil(Math.max(...pts.map(p=>p.kg))+1);
   const X=t=>m+(W-m-8)*(t1===t0?0.5:(t-t0)/(t1-t0)),Y=k=>H-20-(H-30)*(k-k0)/(k1-k0);
   let g=`<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="Andamento del peso"><text x="2" y="${Y(k1)+4}" font-size="11" fill="currentColor" opacity=".6">${k1}</text><text x="2" y="${Y(k0)+4}" font-size="11" fill="currentColor" opacity=".6">${k0}</text><line x1="${m}" x2="${W-8}" y1="${Y(k0)}" y2="${Y(k0)}" stroke="currentColor" opacity=".2"/>`;
-  [['Ettore','#3b6fd8'],['Maria Pia','#d0487a']].forEach(([c,col])=>{const q=pts.filter(p=>p.chi===c).sort((a,b)=>a.t-b.t);if(!q.length)return;
+  persone().map(p=>[p.nome,p.colore]).forEach(([c,col])=>{const q=pts.filter(p=>p.chi===c).sort((a,b)=>a.t-b.t);if(!q.length)return;
     g+=`<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${q.map(p=>X(p.t)+','+Y(p.kg)).join(' ')}"/>`+q.map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.kg)}" r="3.5" fill="${col}"/>`).join('')});
-  return g+'</svg><div class="legenda"><span style="color:#3b6fd8">● Ettore</span><span style="color:#d0487a">● Maria Pia</span></div>';
+  return g+'</svg><div class="legenda">'+persone().map(p=>`<span style="color:${p.colore}">● ${esc(p.nome)}</span>`).join('')+'</div>';
 }
 function diarioHTML(){
   const R=righe('Diario');
@@ -186,21 +197,21 @@ function diarioHTML(){
   if(st.riep)h+=riepHTML();
   h+=`<div class="tipi" role="group" aria-label="Nuova voce">${TIPI.map(([t,i])=>`<button data-tipo="${t}" aria-pressed="${st.tipo===t}"><span>${i}</span>${t==='Domanda'?'Per Gilda':t}</button>`).join('')}</div>`;
   if(st.tipo){
-    const ed=st.edit;const chiDef=ed?ed.chi:st.chi==='m'?'Maria Pia':'Ettore';
-    h+=`<form class="form" id="fDiario"><div class="campo"><select id="dChi"><option${chiDef==='Ettore'?' selected':''}>Ettore</option><option${chiDef==='Maria Pia'?' selected':''}>Maria Pia</option>${st.tipo==='Pesata'?'':`<option${chiDef==='Tutti e due'?' selected':''}>Tutti e due</option>`}</select><input id="dData" type="date" value="${ed?ed.data:oggiISO()}"></div>`
+    const ed=st.edit;const chiDef=ed?ed.chi:chiDefault();
+    h+=`<form class="form" id="fDiario"><div class="campo"><select id="dChi">${persone().map(p=>`<option${chiDef===p.nome?' selected':''}>${esc(p.nome)}</option>`).join('')}${st.tipo==='Pesata'||persone().length<2?'':`<option${eTutti(chiDef)?' selected':''}>${TUTTI()}</option>`}</select><input id="dData" type="date" value="${ed?ed.data:oggiISO()}"></div>`
      +(ed?`<p class="data" style="margin:0 0 6px">✎ Stai modificando una voce del ${esc(dataIT(ed.data))}</p>`:'')
      +(st.tipo==='Pesata'?`<div class="campo"><input id="dKg" inputmode="decimal" placeholder="Peso in kg, es. 84,7" value="${ed?esc(ed.kg):''}" required></div>`:'')
      +`<textarea id="dTesto" placeholder="${st.tipo==='Pesata'?'Nota (facoltativa)':st.tipo==='Malessere'?'Cosa e quando, dopo quale pasto…':st.tipo==='Domanda'?'La domanda da fare a Gilda…':'Scrivi la nota…'}"${st.tipo==='Pesata'?'':' required'}>${ed?esc(ed.testo):''}</textarea>
      <p style="display:flex;gap:8px;margin:8px 0 0"><button class="btn">Salva</button><button type="button" class="mini" data-tipo="">Annulla</button>${ed?`<button type="button" class="mini" id="cancVoce" style="margin-left:auto;color:var(--acc)">🗑 Cancella</button>`:''}</p></form>`;
   }
-  const P=R.filter(r=>r.tipo==='Pesata'&&(st.chi==='tutti'||r.chi===(st.chi==='e'?'Ettore':'Maria Pia')));
+  const P=R.filter(r=>r.tipo==='Pesata'&&(!chiSel()||r.chi===chiSel()));
   const aperte=R.filter(r=>r.tipo==='Domanda'&&r.stato!=='fatta');
   h+=`<div class="bar" style="position:static">${['Tutto','Domande','Pesate','Malesseri','Note'].map(x=>`<button class="chip" data-fd="${x}" aria-pressed="${(st.fd||'Tutto')===x}">${x}${x==='Domande'&&aperte.length?' ('+aperte.length+')':''}</button>`).join('')}</div>`;
   const fd=st.fd||'Tutto';
   if(fd==='Pesate'||fd==='Tutto')h+=graficoPeso(P);
   const mappa={Domande:'Domanda',Pesate:'Pesata',Malesseri:'Malessere',Note:'Nota'};
   let L=R.filter(r=>fd==='Tutto'||r.tipo===mappa[fd]);
-  if(st.chi!=='tutti'){const c=st.chi==='e'?'Ettore':'Maria Pia';L=L.filter(r=>r.chi===c||r.chi==='Tutti e due')}
+  if(chiSel()){const c=chiSel();L=L.filter(r=>r.chi===c||eTutti(r.chi))}
   L.sort((a,b)=>(b.data+b.ora).localeCompare(a.data+a.ora));
   if(fd==='Domande')L.sort((a,b)=>(a.stato==='fatta')-(b.stato==='fatta'));
   const ic=Object.fromEntries(TIPI);
@@ -211,11 +222,11 @@ function ultimaVisita(){const p=(dati?.visite||[]).map(x=>new Date(x.inizio)).fi
 function isoDi(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function riepTesto(){
   const r=st.riep;const chi=r.chi;const da=r.da;
-  const nomi=chi==='Tutti e due'?['Ettore','Maria Pia']:[chi];
+  const nomi=eTutti(chi)?persone().map(p=>p.nome):[chi];
   const R=righe('Diario').filter(x=>x.data>=da).sort((a,b)=>(a.data+a.ora).localeCompare(b.data+b.ora));
-  let t=`Diario dieta – riepilogo per la Dr.ssa Gilda Consorti\nDal ${dataIT(da)} al ${dataIT(oggiISO())}\n`;
+  let t=`Diario dieta – riepilogo per la dietista\nDal ${dataIT(da)} al ${dataIT(oggiISO())}\n`;
   nomi.forEach(n=>{
-    const mio=R.filter(x=>x.chi===n||x.chi==='Tutti e due');
+    const mio=R.filter(x=>x.chi===n||eTutti(x.chi));
     t+=`\n=== ${n.toUpperCase()} ===\n`;
     const P=mio.filter(x=>x.tipo==='Pesata');
     if(P.length){const f=v=>parseFloat(String(v).replace(',','.'));const d=f(P[P.length-1].kg)-f(P[0].kg);
@@ -224,16 +235,16 @@ function riepTesto(){
     else t+='\nPeso: nessuna pesata nel periodo\n';
     const M=mio.filter(x=>x.tipo==='Malessere');
     t+=`\nMalesseri:${M.length?'':' nessuno'}\n`;M.forEach(x=>t+=`- ${dataIT(x.data)} ${x.ora}: ${x.testo}\n`);
-    const D=R.filter(x=>x.tipo==='Domanda'&&x.stato!=='fatta'&&(x.chi===n||x.chi==='Tutti e due'));
+    const D=R.filter(x=>x.tipo==='Domanda'&&x.stato!=='fatta'&&(x.chi===n||eTutti(x.chi)));
     t+=`\nDomande:${D.length?'':' nessuna'}\n`;D.forEach(x=>t+=`- ${x.testo}\n`);
-    if(r.note){const N=righe('Diario').filter(x=>x.tipo==='Nota'&&(x.chi===n||x.chi==='Tutti e due')&&(x.data>=da||/farmac/i.test(x.testo)));
+    if(r.note){const N=righe('Diario').filter(x=>x.tipo==='Nota'&&(x.chi===n||eTutti(x.chi))&&(x.data>=da||/farmac/i.test(x.testo)));
       if(N.length){t+='\nNote:\n';N.forEach(x=>t+=`- ${x.testo}\n`)}}
   });
   return t;
 }
 function riepHTML(){
   const r=st.riep;
-  return `<div class="form"><div class="campo"><select id="rChi">${['Ettore','Maria Pia','Tutti e due'].map(x=>`<option${r.chi===x?' selected':''}>${x}</option>`).join('')}</select><input id="rDa" type="date" value="${r.da}"></div>
+  return `<div class="form"><div class="campo"><select id="rChi">${[...persone().map(p=>p.nome),...(persone().length>1?[TUTTI()]:[])].map(x=>`<option${r.chi===x?' selected':''}>${x}</option>`).join('')}</select><input id="rDa" type="date" value="${r.da}"></div>
   <label style="display:flex;gap:8px;align-items:center;margin:4px 0 8px"><input type="checkbox" id="rNote"${r.note?' checked':''} style="width:22px;height:22px"> Aggiungi le note (anche i farmaci)</label>
   <textarea id="rTesto" style="min-height:220px;font-size:14px">${esc(riepTesto())}</textarea>
   <p class="data" style="margin:4px 0 8px">Puoi correggere il testo prima di mandarlo.</p>
@@ -289,12 +300,12 @@ function ricFormHTML(){
   return `<h2>${r.id?'Modifica ricetta':'Nuova ricetta'}</h2><form class="form" id="fRic">
   <div class="campo"><input id="rT" placeholder="Nome della ricetta" value="${esc(r.titolo||'')}" required></div>
   <div class="campo"><select id="rC">${CATS.map(x=>`<option${(r.cat||'Primi e piatti unici')===x?' selected':''}>${x}</option>`).join('')}</select>
-  <select id="rS"><option value="">Per tutti e due</option><option${r.solo==='Ettore'?' selected':''}>Ettore</option><option${r.solo==='Maria Pia'?' selected':''}>Maria Pia</option></select></div>
+  <select id="rS"><option value="">Per tutti</option>${persone().map(p=>`<option${r.solo===p.nome?' selected':''}>${esc(p.nome)}</option>`).join('')}</select></div>
   <div class="campo"><input id="rQ" placeholder="Quando (es. Pranzo, Cena)" value="${esc(r.quando||'')}"></div>
   ${ta('rI','Ingredienti, uno per riga',r.ingredienti,120)}
   ${ta('rP','Preparazione, un passo per riga',r.preparazione,140)}
   ${ta('rN','Per noi: cosa cambiare per la dieta',r.per_noi,70)}
-  <div class="campo"><input id="rD" placeholder="Dosi (es. Ettore pasta 80 g · Maria Pia 50 g)" value="${esc(r.dosi||'')}"></div>
+  <div class="campo"><input id="rD" placeholder="Dosi a testa (es. pasta 80 g / 50 g)" value="${esc(r.dosi||'')}"></div>
   <p class="data">Ricetta trovata in giro? Incolla qui il testo e adattala con le regole di Gilda: niente burro (si usa olio), dosi di pasta e pane della dieta.</p>
   <div class="azioni"><button class="btn">Salva</button><button type="button" class="mini" id="ricAnnulla">Annulla</button></div></form>`;
 }
@@ -304,16 +315,14 @@ function tabella(nome){
   const h=t[0];return t.slice(1).filter(r=>r.some(x=>x!=='')).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??''])));
 }
 function oggi(){return GIORNI[new Date().getDay()]}
-function dose(cls,chi,v){return `<span class="dose ${cls}${v?'':' no'}">${chi} ${v?esc(v):'niente'}</span>`}
+function dose(col,chi,v){return `<span class="dose${v?'':' no'}" style="--pc:${col}">${esc(chi)} ${v?esc(v):'niente'}</span>`}
 function voceHTML(v){
-  const e=v.ettore,m=v.maria_pia;
-  if(st.chi==='e'&&!e&&m)return '';
-  if(st.chi==='m'&&!m&&e)return '';
-  let d='';
-  if(!e&&!m)return `<div class="voce"><div class="nome">${esc(v.voce)}</div>${v.note?`<div class="nota">${esc(v.note)}</div>`:''}</div>`;
-  if(st.chi!=='m')d+=dose('e','Ettore',e);
-  if(st.chi!=='e')d+=dose('m','Maria Pia',m);
-  return `<div class="voce"><div class="nome">${esc(v.voce)}</div><div class="dosi">${d}</div>${v.note?`<div class="nota">${esc(v.note)}</div>`:''}</div>`;
+  const P=persone();const vals=P.map(p=>v[p.col]||'');const c=chiSel();const sel=c?P.findIndex(p=>p.nome===c):-1;
+  if(sel>=0&&!vals[sel]&&vals.some(Boolean))return '';
+  const nota=v.note?`<div class="nota">${esc(v.note)}</div>`:'';
+  if(!vals.some(Boolean))return `<div class="voce"><div class="nome">${esc(v.voce)}</div>${nota}</div>`;
+  const d=P.map((p,k)=>sel<0||sel===k?dose(p.colore,P.length>1?p.nome:'',vals[k]):'').join('');
+  return `<div class="voce"><div class="nome">${esc(v.voce)}</div><div class="dosi">${d}</div>${nota}</div>`;
 }
 function pastoCorrente(){const h=new Date().getHours()+new Date().getMinutes()/60;return h<9.5?'Colazione':h<12?'Spuntino':h<15.5?'Pranzo':h<18.5?'Merenda':'Cena'}
 function giornoHTML(g,isOggi){
@@ -341,7 +350,8 @@ function sostHTML(){
   return h+'</div>';
 }
 function disegna(){
-  document.querySelectorAll('[data-chi]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.chi===st.chi));
+  const P=persone();chiSel();
+  $('#chiBar').innerHTML=P.length>1?[['tutti',TUTTI()],...P.map(p=>[p.nome,p.nome])].map(([k,n])=>`<button class="chip" data-chi="${esc(k)}" aria-pressed="${st.chi===k}">${esc(n)}</button>`).join(''):'';
   document.querySelectorAll('[data-pag]').forEach(b=>{if(b.dataset.pag===st.pag)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const m=$('#main');
   if(!localStorage.getItem('api')&&!dati){m.innerHTML=setupHTML();return}
@@ -369,7 +379,12 @@ function disegna(){
   document.querySelectorAll('.giorni [aria-pressed=true]').forEach(b=>{b.style.background='var(--g)';b.style.color='var(--gi)'});
 }
 function setupHTML(){
-  return `<div class="setup"><h2>Collega il foglio</h2><p>Apri l'app dal link che ti ha dato Claude, oppure incolla qui l'indirizzo dello script del foglio "App Dieta - dati".</p><input id="apiIn" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn" id="apiOk">Collega</button></div>`;
+  return `<div class="setup"><h2>Benvenuto</h2>
+  <p>Questa app legge la dieta da un foglio Google che resta tuo. Se qualcuno ti ha mandato un link già pronto, aprilo e basta.</p>
+  <p><b>Prima volta?</b> Fai una copia del foglio modello e segui le istruzioni nella sua prima scheda (5 minuti):</p>
+  <p><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="${MODELLO}" target="_blank" rel="noopener">Copia il foglio modello</a></p>
+  <p>Alla fine incolla qui l'indirizzo dello script (finisce con /exec):</p>
+  <input id="apiIn" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn" id="apiOk">Collega</button></div>`;
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -390,7 +405,7 @@ document.addEventListener('click',e=>{
   else if(b.dataset.mod){const r=righe('Diario').find(x=>x.n==+b.dataset.mod);st.edit=r;st.tipo=r.tipo;disegna();const f=$('#fDiario');f?.scrollIntoView({block:'center',behavior:'smooth'});return}
   else if(b.id==='cancVoce'){if(!confirm('Cancello questa voce dal diario?'))return;b.disabled=true;
     trovaRiga(st.edit.n).then(r=>r&&invia({scheda:'Diario',azione:'cancella',riga_n:r.n})).then(ok=>{if(ok){st.edit=null;st.tipo=null}carica()});return}
-  else if(b.id==='apriRiep'){const u=ultimaVisita();const d=u||new Date(Date.now()-30*864e5);st.riep=st.riep?null:{chi:st.chi==='m'?'Maria Pia':st.chi==='e'?'Ettore':'Tutti e due',da:isoDi(d),note:false}}
+  else if(b.id==='apriRiep'){const u=ultimaVisita();const d=u||new Date(Date.now()-30*864e5);st.riep=st.riep?null:{chi:chiSel()||(persone().length>1?TUTTI():chiDefault()),da:isoDi(d),note:false}}
   else if(b.id==='rChiudi'){st.riep=null}
   else if(b.id==='rCopia'){navigator.clipboard.writeText($('#rTesto').value).then(()=>{b.textContent='Copiato ✓'});return}
   else if(b.id==='rShare'){const t=$('#rTesto').value;if(navigator.share)navigator.share({title:'Diario dieta',text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>alert('Testo copiato: incollalo in WhatsApp o nella mail.'));return}
@@ -426,7 +441,7 @@ document.addEventListener('submit',async e=>{
   if(f.id==='fRic'){btn.disabled=true;const old=st.ricForm.r;const h=dati.schede.Ricette[0];
     const val={id:old?.id||('nostra-'+Date.now()),titolo:$('#rT').value.trim(),cat:$('#rC').value,voto:old?.voto||'',quando:$('#rQ').value.trim(),solo:$('#rS').value,
       per_noi:$('#rN').value.trim(),dosi:$('#rD').value.trim(),ingredienti:$('#rI').value.trim(),preparazione:$('#rP').value.trim(),sostituzioni:old?.sostituzioni||'',
-      tempo:old?.tempo||'',calorie:old?.calorie||'',fonte:old?.fonte||'Nostra',aggiunta_da:old?old.aggiunta_da:(st.chi==='m'?'Maria Pia':'Ettore'),nascosta:''};
+      tempo:old?.tempo||'',calorie:old?.calorie||'',fonte:old?.fonte||'Nostra',aggiunta_da:old?old.aggiunta_da:chiDefault(),nascosta:''};
     const riga=h.map(k=>val[k]??'');let ok;
     if(old){const r=await trovaPerId('Ricette',old.id);if(!r){alert('Ricetta non trovata nel foglio.');btn.disabled=false;return}ok=await invia({scheda:'Ricette',azione:'aggiorna',riga_n:r.n,riga})}
     else ok=await invia({scheda:'Ricette',azione:'aggiungi',riga});
