@@ -119,7 +119,9 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const st={pag:'oggi',filtro:'Tutto',giorno:null,chi:localStorage.getItem('chi')||'tutti'};
 
 // indirizzo del foglio: arriva una volta dal link (#api=...) e resta nel telefono
-function leggiHash(){const h=new URLSearchParams(location.hash.slice(1));const a=h.get('api');if(a){localStorage.setItem('api',a);localStorage.removeItem('dati');dati=null;history.replaceState(null,'',location.pathname);return true}}
+function salvaLink(h){const a=h.get('api');if(!a)return false;localStorage.setItem('api',a);const t=h.get('t');if(t)localStorage.setItem('t',t);else localStorage.removeItem('t');localStorage.removeItem('dati');dati=null;st.errore=null;return true}
+function leggiHash(){if(salvaLink(new URLSearchParams(location.hash.slice(1)))){history.replaceState(null,'',location.pathname);return true}}
+function conChiave(api){const t=localStorage.getItem('t');return t?api+(api.includes('?')?'&':'?')+'t='+encodeURIComponent(t):api}
 addEventListener('hashchange',()=>{if(leggiHash()){disegna();carica()}});
 let dati=null;leggiHash();try{dati=JSON.parse(localStorage.getItem('dati'))}catch(e){}
 
@@ -127,9 +129,10 @@ async function carica(){
   const api=localStorage.getItem('api');if(!api)return;
   $('#agg').textContent='…';
   try{
-    const r=await fetch(api,{cache:'no-store'});const j=await r.json();
+    const r=await fetch(conChiave(api),{cache:'no-store'});const j=await r.json();
+    if(j.negato){st.errore='Questo link non è più valido: apri il link nuovo che ti hanno mandato'+(dati?'. Intanto uso i dati salvati nel telefono.':'.');$('#agg').textContent='⟳';disegna();return}
     if(!j.ok)throw new Error(j.errore||'risposta non valida');
-    dati=j;localStorage.setItem('dati',JSON.stringify(j));
+    dati=j;st.errore=null;localStorage.setItem('dati',JSON.stringify(j));
   }catch(e){st.errore='Non riesco a leggere il foglio ('+e.message+'). Uso i dati salvati nel telefono.'}
   $('#agg').textContent='⟳';disegna();
 }
@@ -149,7 +152,7 @@ function chiSel(){const P=persone();if(st.chi==='e'||st.chi==='m'){st.chi=P[st.c
 function chiDefault(){return chiSel()||persone()[0]?.nome||''}
 async function invia(corpo){
   const api=localStorage.getItem('api');
-  try{const r=await fetch(api,{method:'POST',body:JSON.stringify(corpo)});const j=await r.json();if(!j.ok)throw new Error(j.errore);return true}
+  try{const r=await fetch(api,{method:'POST',body:JSON.stringify({...corpo,t:localStorage.getItem('t')||''})});const j=await r.json();if(!j.ok)throw new Error(j.errore);return true}
   catch(e){alert('Non sono riuscito a salvare: '+e.message);return false}
 }
 function righe(nome){const t=dati?.schede?.[nome];if(!t)return[];const h=t[0];return t.slice(1).map((r,i)=>({n:i+2,...Object.fromEntries(h.map((k,j)=>[k,r[j]??'']))})).filter(r=>h.some(k=>r[k]!==''))}
@@ -356,7 +359,7 @@ function disegna(){
   document.querySelectorAll('[data-pag]').forEach(b=>{if(b.dataset.pag===st.pag)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   const m=$('#main');
   if(!localStorage.getItem('api')&&!dati){m.innerHTML=setupHTML();return}
-  if(!dati){m.innerHTML='<p>Carico i dati…</p>';return}
+  if(!dati){m.innerHTML=st.errore?`<p class="stato err">${esc(st.errore)}</p>`+setupHTML():'<p>Carico i dati…</p>';return}
   let h='';
   if(st.pag==='oggi'){
     const g=oggi();
@@ -385,7 +388,7 @@ function setupHTML(){
   <p><b>Prima volta?</b> Fai una copia del foglio modello e segui le istruzioni nella sua prima scheda (5 minuti):</p>
   <p><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="${MODELLO}" target="_blank" rel="noopener">Copia il foglio modello</a></p>
   <p>Alla fine incolla qui l'indirizzo dello script (finisce con /exec):</p>
-  <input id="apiIn" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn" id="apiOk">Collega</button></div>`;
+  <input id="apiIn" placeholder="incolla qui il link completo"><button class="btn" id="apiOk">Collega</button></div>`;
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -417,7 +420,7 @@ document.addEventListener('click',e=>{
     const riga=[r.data,r.ora,r.chi,r.tipo,r.testo,r.kg,nuovo];b.disabled=true;invia({scheda:'Diario',azione:'aggiorna',riga_n:r.n,riga}).then(carica);return}
   else if(b.id==='docBtn'){st.pag='documenti';scrollTo(0,0)}
   else if(b.id==='agg'){st.errore=null;carica();return}
-  else if(b.id==='apiOk'){const v=$('#apiIn').value.trim();if(/^https:\/\/script\.google(usercontent)?\.com\//.test(v)){localStorage.setItem('api',v);carica()}else alert('Indirizzo non valido');return}
+  else if(b.id==='apiOk'){const v=$('#apiIn').value.trim();const i=v.indexOf('#');if(i>=0&&salvaLink(new URLSearchParams(v.slice(i+1)))){disegna();carica()}else alert('Incolla il link completo (quello che contiene #api=)');return}
   else return;
   disegna();
 });
