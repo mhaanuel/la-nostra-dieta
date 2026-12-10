@@ -97,7 +97,7 @@ textarea{width:100%;min-height:80px;font:inherit;color:inherit}
 </head>
 <body>
 <header id="hdr">
-  <div class="top"><h1>La nostra dieta</h1><button class="ico" id="agg" title="Aggiorna i dati" aria-label="Aggiorna i dati">⟳</button></div>
+  <div class="top"><h1>La nostra dieta</h1><div><button class="ico" id="docBtn" title="Documenti" aria-label="Documenti">📄</button><button class="ico" id="agg" title="Aggiorna i dati" aria-label="Aggiorna i dati">⟳</button></div></div>
   <div class="chi" role="group" aria-label="Per chi">
     <button class="chip" data-chi="tutti">Tutti e due</button>
     <button class="chip" data-chi="e">Ettore</button>
@@ -245,6 +245,16 @@ async function trovaRiga(n){ // rilegge il foglio e ritrova la stessa voce, anch
   if(!ora){alert('Questa voce è stata cambiata da un altro telefono. Ricontrolla e riprova.');return null}
   return ora;
 }
+// ---------- DOCUMENTI
+function documentiHTML(){
+  let h='<h2>Documenti</h2><div class="data">Le diete di Gilda e gli altri PDF. Stanno nella cartella "App Dieta - documenti" del tuo Google Drive.</div>';
+  const D=dati?.documenti;
+  if(!D)return h+`<p class="stato err">${dati?.documenti_errore?'Non riesco a leggere la cartella: '+esc(dati.documenti_errore):'I documenti arrivano con lo script nuovo del foglio (versione 3).'}</p>`;
+  h+=`<label class="riep" style="display:flex;align-items:center;justify-content:center;background:var(--g);cursor:pointer">＋ Aggiungi un PDF o una foto<input type="file" id="docFile" accept="application/pdf,image/*" hidden></label><p class="data" id="docStato"></p>`;
+  const L=[...D].sort((a,b)=>a.nome.localeCompare(b.nome,'it'));
+  h+=L.length?`<ul class="lista">${L.map(d=>`<li><span style="font-size:22px">${/pdf/.test(d.tipo)?'📕':/image/.test(d.tipo)?'🖼️':'📄'}</span><a class="t" style="color:inherit;flex:1;padding:12px 0" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.nome.replace(/\.pdf$/i,''))}<br><small class="nota" style="font-style:normal">caricato il ${new Date(d.data).toLocaleDateString('it-IT')}</small></a></li>`).join('')}</ul>`:'<p>La cartella è vuota.</p>';
+  return h;
+}
 // ---------- RICETTE
 const CATS=['Colazione e merenda','Primi e piatti unici','Minestre e zuppe','Secondi','Contorni','Dolci','Altro'];
 function ricette(){return righe('Ricette').filter(r=>r.titolo&&!/^s[iì]$/i.test(r.nascosta))}
@@ -348,6 +358,7 @@ function disegna(){
   }else if(st.pag==='spesa'){h+=spesaHTML()
   }else if(st.pag==='diario'){h+=diarioHTML()
   }else if(st.pag==='ricette'){h+=ricetteHTML()
+  }else if(st.pag==='documenti'){h+=documentiHTML()
   }else{
     h+='<h2>Sostituzioni</h2><div class="data">Tabelle di Gilda</div>'+sostHTML();
   }
@@ -388,6 +399,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='pulisci'){dati.spesa=dati.spesa.filter(x=>!x.fatto);disegna();invia({azione:'spesa_pulisci'}).then(carica);return}
   else if(b.dataset.dom){const r=righe('Diario').find(x=>x.n==+b.dataset.dom);const nuovo=r.stato==='fatta'?'':'fatta';
     const riga=[r.data,r.ora,r.chi,r.tipo,r.testo,r.kg,nuovo];b.disabled=true;invia({scheda:'Diario',azione:'aggiorna',riga_n:r.n,riga}).then(carica);return}
+  else if(b.id==='docBtn'){st.pag='documenti';scrollTo(0,0)}
   else if(b.id==='agg'){st.errore=null;carica();return}
   else if(b.id==='apiOk'){const v=$('#apiIn').value.trim();if(/^https:\/\/script\.google(usercontent)?\.com\//.test(v)){localStorage.setItem('api',v);carica()}else alert('Indirizzo non valido');return}
   else return;
@@ -395,6 +407,14 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{if(e.target.id==='cercaRic'){st.q=e.target.value;const pos=e.target.selectionStart;disegna();const i=$('#cercaRic');i.focus();i.setSelectionRange(pos,pos)}});
 document.addEventListener('change',e=>{
+  if(e.target.id==='docFile'){const f=e.target.files[0];if(!f)return;
+    if(f.size>20e6){alert('Il file è troppo grande (max 20 MB).');return}
+    const nome=prompt('Nome del documento:',f.name.replace(/\.[^.]+$/,''));if(!nome)return;
+    $('#docStato').textContent='Carico "'+nome+'"…';
+    const r=new FileReader();r.onload=async()=>{const b64=String(r.result).split(',')[1];const est=(f.name.match(/\.[^.]+$/)||[''])[0];
+      const ok=await invia({azione:'documento_aggiungi',nome:nome+est,mime:f.type,dati:b64});
+      if(ok){$('#docStato').textContent='Caricato ✓';carica()}else $('#docStato').textContent=''};
+    r.readAsDataURL(f);return}
   if(!st.riep)return;const id=e.target.id;
   if(id==='rChi')st.riep.chi=e.target.value;else if(id==='rDa')st.riep.da=e.target.value;else if(id==='rNote')st.riep.note=e.target.checked;else return;
   $('#rTesto').value=riepTesto();
