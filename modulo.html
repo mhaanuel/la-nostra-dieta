@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modulo dieta (prova)</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f4d3a">
+<style>
+:root{color-scheme:light;--g:#1f4d3a;--gi:#f3f7f4;--line:#dfe6e2;--soft:#f2f6f3;--mut:#5b6b63;--acc:#e2483d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#18241f;font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:Georgia,serif;font-weight:400;margin:0}
+input,select,button{font:inherit;color:inherit}
+header{background:var(--g);color:var(--gi);padding:16px;position:sticky;top:0;z-index:5}
+header h1{font-size:22px}header p{margin:4px 0 0;color:#c9dcd1;font-size:14px}
+main{max-width:860px;margin:auto;padding:14px 14px 120px}
+.box{border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px 0;background:#fff}
+.box>h2{font-size:21px;margin-bottom:8px}
+.paz{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+@media(max-width:560px){.paz{grid-template-columns:1fr 1fr}.paz label:first-child{grid-column:1/-1}}
+label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:2px}
+input,select{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#fff;width:100%}
+.riga{display:grid;grid-template-columns:minmax(0,1.6fr) 84px 118px 40px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.riga:first-of-type{border-top:0}
+.riga .q{text-align:center;font-weight:700;font-size:18px}
+.riga .q.vuota{background:#fff8e5;border-color:#e9c46a}
+
+.x{border:0;background:transparent;font-size:20px;color:var(--mut);min-height:44px}
+.piu{border:1px dashed var(--g);background:transparent;color:var(--g);border-radius:10px;min-height:42px;width:100%;margin-top:6px;font-weight:700}
+h3{font-size:18px;margin:14px 0 2px;display:flex;justify-content:space-between;align-items:baseline}
+h3 small{font-family:system-ui;font-size:13px;color:var(--mut)}
+.giorni{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px;position:sticky;top:76px;background:#fff;z-index:4}
+.chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;min-height:42px;padding:0 14px}
+.chip[aria-pressed=true]{background:var(--g);color:var(--gi);border-color:var(--g);font-weight:700}
+.chip .ok{color:#2e8b57}
+.barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;justify-content:center;z-index:6}
+.btn{background:var(--g);color:var(--gi);border:0;border-radius:999px;min-height:50px;padding:0 20px;font-weight:700}
+.btn2{background:var(--soft);border:0;border-radius:999px;min-height:50px;padding:0 18px}
+.info{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:15px;color:var(--mut)}
+.alt{grid-column:1/-1;display:grid;grid-template-columns:54px minmax(0,1.4fr) 76px 108px 40px;gap:6px;align-items:center}
+.alt span{font-size:13px;color:var(--mut);text-align:right}
+.sotto{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:6px}
+.sotto input,.sotto select,.alt input,.alt select{min-height:38px;font-size:14px}
+.piccolo{border:0;background:transparent;color:var(--g);font-size:14px;min-height:34px;padding:0;text-align:left;grid-column:1/-1}
+.tab{display:grid;grid-template-columns:minmax(0,1fr) 90px 100px;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line);font-size:15px}
+.tab input{min-height:38px;text-align:center}
+.tab .calc{color:var(--mut);font-size:13px}
+@media(max-width:600px){
+ .riga{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px}
+ .riga>input[data-k=v]{grid-column:1/-1;font-weight:700}
+ .alt{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px}
+ .alt span{grid-column:1/-1;text-align:left}
+ .alt input[data-a=v]{grid-column:1/-1}
+}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:15px}
+.pv .rif{display:inline-block;background:var(--soft);border-radius:6px;padding:0 6px;font-size:12px;margin-left:4px;color:var(--g);font-style:normal}
+.copia{font-size:14px;border:0;background:transparent;color:var(--g);text-decoration:underline;min-height:36px}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,96vw);max-height:90vh}
+dialog .in{padding:16px;overflow:auto;max-height:80vh}
+.pv h4{margin:14px 0 4px;font-family:Georgia,serif;font-weight:400;font-size:18px}
+.pv div{padding:3px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+.pv b{white-space:nowrap}
+.pv small{display:block;color:var(--mut);font-style:italic}
+</style>
+</head>
+<body>
+<header><h1>Modulo dieta</h1><p>Prova: il menu settimanale come sul foglio di carta. Si riempiono solo le quantità.</p></header>
+<main>
+<div class="info">Le voci sono già scritte, come sul modulo stampato. Accanto a ognuna si mette la quantità (si scrive o si sceglie dall'elenco) e l'unità: grammi, cucchiai, numero. Le caselle gialle sono quelle ancora da riempire. La bozza resta salvata su questo dispositivo.</div>
+<section class="box"><h2>Paziente</h2><div class="paz">
+<label class="f">Nome e cognome<input id="pNome" placeholder="es. Mario Rossi"></label>
+<label class="f">Data<input id="pData" type="date"></label>
+<label class="f">Calorie<input id="pKcal" inputmode="numeric" placeholder="es. 1500"></label></div></section>
+<section class="box" id="secCol"></section>
+<section class="box" id="secSpu"></section>
+<section class="box"><h2>Menu della settimana</h2><div class="giorni" id="giorni"></div><div id="secGiorno"></div></section>
+<section class="box" id="secTab"></section>
+<section class="box" id="secRetro"></section>
+</main>
+<div class="barra"><button class="btn2" id="anteprima">👁 Anteprima paziente</button><button class="btn" id="conferma">✓ Conferma la dieta</button></div>
+<dialog id="dlg"><div class="in" id="dlgIn"></div><div style="padding:0 16px 16px;display:flex;gap:8px;justify-content:flex-end"><button class="btn2" id="chiudi">Chiudi</button></div></dialog>
+<datalist id="cibi"><option value="Pasta"><option value="Pasta all'uovo"><option value="Riso"><option value="Pastina in brodo"><option value="Farro o orzo"><option value="Gnocchi di patate"><option value="Pane"><option value="Fette biscottate"><option value="Crackers o grissini"><option value="Piadina"><option value="Patate"><option value="Legumi cotti"><option value="Uova"><option value="Pesce"><option value="Carne magra"><option value="Carne bianca"><option value="Tonno sgocciolato"><option value="Prosciutto crudo magro"><option value="Bresaola"><option value="Formaggio"><option value="Mozzarella"><option value="Ricotta"><option value="Parmigiano"><option value="Olio"><option value="Contorno"><option value="Frutta"><option value="Yogurt magro"><option value="Latte parzialmente scremato"><option value="Caffè"><option value="Zucchero"><option value="Cantucci"><option value="Mandorle o noci"><option value="Pizza al piatto"><option value="Birra 0,33"><option value="Minestrone"><option value="Insalatona"></datalist>
+<datalist id="q-g"><option>20<option>30<option>40<option>50<option>60<option>70<option>80<option>100<option>110<option>120<option>150<option>200</datalist>
+<datalist id="q-cucchiai"><option>½<option>1<option>1 e ½<option>2<option>3<option>4</datalist>
+<datalist id="q-cucchiaini"><option>1<option>2</datalist>
+<datalist id="q-n°"><option>1<option>2<option>3<option>4</datalist>
+<datalist id="q-ml"><option>100<option>150<option>200<option>250</datalist>
+<script>
+const SCHEMA={"colazione": [{"v": "Caffè", "u": "n°"}, {"v": "Zucchero", "u": "cucchiaini"}, {"v": "Fette biscottate o cantucci", "u": "g"}, {"v": "Latte parzialmente scremato", "u": "ml"}], "spuntino": [{"v": "Frutta fresca (tab. III)", "u": "g"}], "giorni": {"lunedi": {"Pranzo": [{"v": "Pasta", "u": "g"}, {"v": "Pane", "u": "g"}, {"v": "Tonno sgocciolato", "u": "g"}, {"v": "Olio", "u": "cucchiai"}, {"v": "Contorno", "u": "a volontà"}, {"v": "Frutta", "u": "g"}], "Cena": [{"v": "Pane", "u": "g"}, {"v": "Uova", "u": "n°"}, {"v": "Olio", "u": "cucchiai"}, {"v": "Contorno", "u": "a volontà"}, {"v": "Frutta", "u": "g"}]}, "martedi": {"Pranzo": [{"v": "Pasta", "u": "g"}, {"v": "Pane", "u": "g"}, {"v": "Parmigiano", "u": "g"}, {"v": "Olio", "u": "cucchiai"}, {"v": "Contorno", "u": "a volontà"}, {"v": "Frutta", "u": "g"}], "Cena": [{"v": "Pane", "u": "g"}, {"v": "Pesce", "u": "g"}, {"v": "Olio", "u": "cucchiai"}, {"v": "Contorno", "u": "a volontà"}, {"v": "Frutta", "u": "g"}]}, "mercoledi": {"Pranzo": [{"v": "Pasta", "u": "g"}, {"v": "Pane", "u": "g"}, {"v": "Olio", "u": "cucchiai"}, {"v": "Contorno", "u": "a volontà"}, {"v": "Frutta", "u": "g"}], "Cena": [{"v": "Pane", "u": "g"}, {"v": "Carne magra", "u": "g"}, {"v": "Olio", "u": "cucchiai"}, {"v": "Contorno", "u": "a volontà"}, {"v": "Frutta", "u": "g"}]}, "giovedi": {"Pranzo": [{"v": "Pane", "u": "g"}, {"v": "Uova", "u": "n°"}, {"v": "Olio", "u": "cucchiai"}, {"v": "Contorno", "u": "a volontà"}, {"v": "Frutta", "u": "g"}], "Cena": [{"v": "Piadina", "u": "g"}, {"v": "Prosciutto magro", "u": "g"}, {"v": "Formaggio", "u": "g"}, {"v": "Olio", "u": "cucchiai"}, {"v": "Contorno", "u": "a volontà"}, {"v": "Frutta", "u": "g"}]}, "venerdi": {"Pranzo": [{"v": "Pasta", "u": "g"}, {"v": "Pane", "u": "g"}, {"v": "Pomodorini e rucola con parmigiano", "u": "g"}, {"v": "Olio", "u": "cucchiai"}, {"v": "Contorno", "u": "a volontà"}, {"v": "Frutta", "u": "g"}], "Cena": [{"v": "Pane", "u": "g"}, {"v": "Pesce", "u": "g"}, {"v": "Olio", "u": "cucchiai"}, {"v": "Contorno", "u": "a volontà"}, {"v": "Frutta", "u": "g"}]}, "sabato": {"Pranzo": [{"v": "Legumi cotti", "u": "g"}, {"v": "Pane", "u": "g"}, {"v": "Prosciutto", "u": "g"}, {"v": "Olio", "u": "cucchiai"}, {"v": "Contorno", "u": "a volontà"}, {"v": "Frutta", "u": "g"}], "Cena": [{"v": "Pizza al piatto", "u": "n°"}, {"v": "Birra 0,33", "u": "n°"}, {"v": "Pane", "u": "g"}, {"v": "Olio", "u": "cucchiai"}, {"v": "Contorno", "u": "a volontà"}, {"v": "Frutta", "u": "g"}]}, "domenica": {"Pranzo": [{"v": "Pasta", "u": "g"}, {"v": "Carne magra o bianca", "u": "g"}, {"v": "Olio", "u": "cucchiai"}, {"v": "Contorno", "u": "a volontà"}, {"v": "Frutta", "u": "g"}], "Cena": [{"v": "Pane", "u": "g"}, {"v": "Insalatona con formaggio", "u": "g"}, {"v": "Olio", "u": "cucchiai"}, {"v": "Contorno", "u": "a volontà"}, {"v": "Frutta", "u": "g"}]}}};
+const UNITA=['g','cucchiai','cucchiaini','n°','ml','a volontà','q.b.','niente'];
+const SENZA_Q=['a volontà','q.b.','niente'];
+const NOMI={lunedi:'Lunedì',martedi:'Martedì',mercoledi:'Mercoledì',giovedi:'Giovedì',venerdi:'Venerdì',sabato:'Sabato',domenica:'Domenica'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RIF=v=>/pasta|pane|riso|pastina|piadina|patate|legumi|gnocchi|farro/i.test(v)?'Tab. I':/uova|pesce|carne|tonno|prosciutto|bresaola|salum/i.test(v)?'Tab. II':/formagg|mozzarella|ricotta|parmigiano|contorno|frutta/i.test(v)?'Tab. III':'';
+const vuoto=L=>L.map(x=>({v:x.v,u:x.u,q:'',n:'',t:RIF(x.v),alt:[]}));
+let D;try{D=JSON.parse(localStorage.getItem('moduloDieta'))}catch(e){}
+if(!D){D={paz:{nome:'',data:new Date().toISOString().slice(0,10),kcal:''},colazione:vuoto(SCHEMA.colazione),spuntino:vuoto(SCHEMA.spuntino),giorni:{}};
+  for(const g in SCHEMA.giorni)D.giorni[g]={Pranzo:vuoto(SCHEMA.giorni[g].Pranzo),Cena:vuoto(SCHEMA.giorni[g].Cena)}}
+const TAB0={pasta:'',pane:'',carne:'',pesce:'',tonno:'100',uova:'2',salumi:'',stag:'',molli:'',mozz:'',ricotta:'',fpasto:'100',fspunt:'150'};
+const RETRO0={
+ 'Come interpretare la dieta':'1. La distribuzione degli alimenti nella giornata e durante la settimana può cambiare, purché si rispettino le quantità giornaliere.\n2. I pesi sono riferiti ad alimenti crudi e senza scarti.\n3. Nelle tabelle I, II e III ci sono le qualità e le sostituzioni dei singoli alimenti.',
+ 'Condimenti':'Olio d\'oliva: n° ___ cucchiai al giorno (1 cucchiaio = 2 cucchiaini), da distribuire su contorni e pietanze.\nAromi, spezie leggere, aceto, limone, pelati: secondo le abitudini. Sale: in quantità moderate.\nParmigiano o pecorino grattugiato: 1 cucchiaio raso.\nMaionese 1 cucchiaio, burro 10 g, panna 2 cucchiai = mezzo cucchiaio d\'olio: da evitare.\nEvitare lardo, strutto, pancetta, margarine e grassi trasformati.',
+ 'Bevande':'Acqua: almeno 1500 cc al giorno. Tè, camomilla, orzo senza zucchero: secondo abitudini.\nCaffè: non più di 2 al giorno, mai a stomaco vuoto. Zucchero o miele: 2 cucchiaini (8 g).',
+ 'Metodi di cottura':'Ai ferri, alla griglia, arrosto, al cartoccio, bollito, al vapore, in padella sgocciolando il condimento.\nFritti: saltuariamente (una volta a settimana), togliendo l\'olio del pasto.',
+ 'Qualità controindicate':'Carni: parti grasse, cervello, frattaglie. Pesce: capitone, anguilla, salmone affumicato, pesci sott\'olio (tranne il tonno).\nFrutta secca (fichi, datteri, prugne), frutta sotto alcool, marmellate, gelatine.'};
+if(!D.tab)D.tab={...TAB0};if(!D.retro)D.retro={...RETRO0};if(D.notePaz===undefined)D.notePaz='';
+let giorno='lunedi';
+const salva=()=>localStorage.setItem('moduloDieta',JSON.stringify(D));
+const daRiempire=r=>!SENZA_Q.includes(r.u)&&!String(r.q).trim();
+function righe(L,path){
+  return L.map((r,i)=>`<div class="riga" data-p="${path}" data-i="${i}">
+   <input list="cibi" value="${esc(r.v)}" data-k="v" aria-label="Voce">
+   <input class="q${daRiempire(r)?' vuota':''}" list="q-${esc(r.u)}" value="${esc(r.q)}" data-k="q" inputmode="decimal" aria-label="Quantità" ${SENZA_Q.includes(r.u)?'disabled placeholder="—"':'placeholder="?"'}>
+   <select data-k="u" aria-label="Unità">${UNITA.map(u=>`<option${u===r.u?' selected':''}>${u}</option>`).join('')}</select>
+   <button class="x" data-del title="Togli la voce" aria-label="Togli la voce">✕</button>
+   ${(r.alt||[]).map((a,j)=>`<div class="alt" data-j="${j}"><span>oppure</span><input list="cibi" value="${esc(a.v)}" data-a="v" placeholder="voce"><input list="q-${esc(a.u)}" value="${esc(a.q)}" data-a="q" inputmode="decimal" placeholder="?" style="text-align:center"><select data-a="u">${UNITA.map(u=>`<option${u===a.u?' selected':''}>${u}</option>`).join('')}</select><button class="x" data-delalt title="Togli">✕</button></div>`).join('')}
+   <div class="sotto"><input value="${esc(r.n)}" data-k="n" placeholder="nota (facoltativa)"><select data-k="t" aria-label="Rimando tabella">${['','Tab. I','Tab. II','Tab. III'].map(t=>`<option value="${t}"${t===(r.t||'')?' selected':''}>${t||'tabella —'}</option>`).join('')}</select></div>
+   <button class="piccolo" data-addalt>＋ oppure (variante: pasta o riso, pane o patate…)</button></div>`).join('')+`<button class="piu" data-add="${path}">＋ aggiungi una voce</button>`;
+}
+const num=x=>parseFloat(String(x).replace(',','.'));
+const per=(base,k,u='g')=>{const b=num(base);if(!(b>0))return '—';const v=Math.round(b*k/5)*5;return v+' '+u};
+function tabelleHTML(){
+  const t=D.tab;const f=(k,u='g')=>`<input data-tab="${k}" value="${esc(t[k])}" inputmode="decimal" placeholder="?">`;
+  const r=(nome,campo,calc)=>`<div class="tab"><span>${nome}</span>${campo||''}<span class="calc">${calc||''}</span></div>`;
+  return `<h2>Tabelle di sostituzione</h2><p class="info" style="margin:0 0 8px">Si scrive solo la dose base: le equivalenze si calcolano da sole con le regole delle tabelle.</p>
+  <h3>Tab. I — Pasta, pane e cereali</h3>
+  ${r('<b>Pasta (g)</b>',f('pasta'),'dose base')}
+  ${r('Riso, farro, orzo, polenta','','= '+per(t.pasta,1))}${r('Gnocchi di patate','','= '+per(t.pasta,2))}${r('Pasta all\'uovo (max 1/sett.)','','= '+per(t.pasta,1))}${r('Legumi secchi','','= '+per(t.pasta,1))}${r('Legumi freschi o in barattolo','','= '+per(t.pasta,3.1))}
+  ${r('<b>Pane (g)</b>',f('pane'),'dose base')}
+  ${r('Pasta o legumi secchi','','= '+per(t.pane,1))}${r('Legumi freschi','','= '+per(t.pane,3))}${r('Patate','','= '+per(t.pane,3.75))}${r('Crackers o grissini','','= '+per(t.pane,.5))}${r('Mais in barattolo','','= '+per(t.pane,3))}${r('Fette biscottate','',num(t.pane)>0?'= n° '+Math.round(num(t.pane)/13):'—')}
+  <h3>Tab. II — Carne, pesce, uova, salumi</h3>
+  ${r('Carne magra o bianca (g)',f('carne'),'')}${r('Pesce (g)',f('pesce'),'azzurro: + ½ olio')}${r('Tonno sgocciolato (g)',f('tonno'),'max 2/sett.')}${r('Uova (n°)',f('uova'),'max 2/sett.')}${r('Salumi magri (g)',f('salumi'),'crudo, bresaola, speck')}
+  <h3>Tab. III — Formaggi e frutta</h3>
+  ${r('Stagionati (g)',f('stag'),'max 3/sett.')}${r('Molli (g)',f('molli'),'')}${r('Mozzarella, fior di latte (g)',f('mozz'),'')}${r('Ricotta (g)',f('ricotta'),'')}
+  ${r('Frutta a pasto (g)',f('fpasto'),'uva, banane: 70 %')}${r('Frutta a spuntino (g)',f('fspunt'),'')}
+  ${r('Contorni','','a volontà · carote, carciofi, pomodori, zucca: max 200 g')}`;
+}
+function get(path){return path.split('.').reduce((o,k)=>o[k],D)}
+function contaVuote(g){return ['Pranzo','Cena'].reduce((n,p)=>n+D.giorni[g][p].filter(daRiempire).length,0)}
+function disegna(){
+  $('#pNome').value=D.paz.nome;$('#pData').value=D.paz.data;$('#pKcal').value=D.paz.kcal;
+  $('#secCol').innerHTML='<h2>Colazione</h2>'+righe(D.colazione,'colazione');
+  $('#secSpu').innerHTML='<h2>Spuntini <small style="font-size:14px;color:var(--mut)">ore 10-11 e 16-18</small></h2>'+righe(D.spuntino,'spuntino');
+  $('#giorni').innerHTML=Object.keys(D.giorni).map(g=>{const n=contaVuote(g);return `<button class="chip" data-g="${g}" aria-pressed="${g===giorno}">${NOMI[g].slice(0,3)} ${n?'<small>('+n+')</small>':'<span class="ok">✓</span>'}</button>`}).join('');
+  $('#secTab').innerHTML=tabelleHTML();
+  if(!$('#secRetro').dataset.ok){$('#secRetro').dataset.ok=1;$('#secRetro').innerHTML='<h2>Retro del foglio</h2><p class="info" style="margin:0 0 8px">Le regole stampate dietro al modulo, già scritte. Si possono correggere per questo paziente.</p>'+Object.entries(D.retro).map(([k,v])=>`<h3>${esc(k)}</h3><textarea data-retro="${esc(k)}">${esc(v)}</textarea>`).join('')+`<h3>Note per questo paziente</h3><textarea id="notePaz" placeholder="es. bere un bicchiere d'acqua prima di colazione">${esc(D.notePaz)}</textarea>`}
+  const ordine=Object.keys(D.giorni);const prec=ordine[ordine.indexOf(giorno)-1];
+  $('#secGiorno').innerHTML=`<h2 style="font-size:24px;margin-top:4px">${NOMI[giorno]}</h2>`+['Pranzo','Cena'].map(p=>`<h3>${p}${prec?`<button class="copia" data-copia="${p}">copia da ${NOMI[prec].toLowerCase()}</button>`:''}</h3>`+righe(D.giorni[giorno][p],'giorni.'+giorno+'.'+p)).join('');
+}
+document.addEventListener('input',e=>{
+  const t=e.target;if(t.id==='pNome')D.paz.nome=t.value;else if(t.id==='pData')D.paz.data=t.value;else if(t.id==='pKcal')D.paz.kcal=t.value;
+  else if(t.dataset.tab){D.tab[t.dataset.tab]=t.value;salva();clearTimeout(window._tt);window._tt=setTimeout(()=>{const k=t.dataset.tab,pos=t.selectionStart;$('#secTab').innerHTML=tabelleHTML();const n=$(`[data-tab="${k}"]`);n.focus();n.setSelectionRange(pos,pos)},500);return}
+  else if(t.dataset.retro){D.retro[t.dataset.retro]=t.value}else if(t.id==='notePaz'){D.notePaz=t.value}
+  else if(t.dataset.a){const r=t.closest('.riga');const it=get(r.dataset.p)[+r.dataset.i];it.alt[+t.closest('.alt').dataset.j][t.dataset.a]=t.value}
+  else{const r=t.closest('.riga');if(!r)return;const it=get(r.dataset.p)[+r.dataset.i];it[t.dataset.k]=t.value;
+    if(t.dataset.k==='q')t.classList.toggle('vuota',daRiempire(it))}
+  salva();
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.a==='u'){disegna();return}
+  if(t.dataset.k==='t'){const r=t.closest('.riga');get(r.dataset.p)[+r.dataset.i].t=t.value;salva();return}if(t.dataset.k==='u'){const r=t.closest('.riga');const it=get(r.dataset.p)[+r.dataset.i];it.u=t.value;if(SENZA_Q.includes(it.u))it.q='';salva();disegna()}
+  if(t.dataset.k==='q'||t.dataset.k==='v'){disegna()}});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.g){giorno=b.dataset.g;disegna();return}
+  if(b.dataset.add){get(b.dataset.add).push({v:'',u:'g',q:'',n:''});salva();disegna();const L=document.querySelectorAll(`.riga[data-p="${b.dataset.add}"] input[data-k=v]`);L[L.length-1]?.focus();return}
+  if(b.dataset.addalt!==undefined){const r=b.closest('.riga');const it=get(r.dataset.p)[+r.dataset.i];(it.alt=it.alt||[]).push({v:'',q:'',u:'g'});salva();disegna();return}
+  if(b.dataset.delalt!==undefined){const r=b.closest('.riga');get(r.dataset.p)[+r.dataset.i].alt.splice(+b.closest('.alt').dataset.j,1);salva();disegna();return}
+  if(b.dataset.del!==undefined){const r=b.closest('.riga');get(r.dataset.p).splice(+r.dataset.i,1);salva();disegna();return}
+  if(b.dataset.copia){const o=Object.keys(D.giorni);const prec=o[o.indexOf(giorno)-1];if(confirm('Copio il '+b.dataset.copia.toLowerCase()+' di '+NOMI[prec].toLowerCase()+'?')){D.giorni[giorno][b.dataset.copia]=JSON.parse(JSON.stringify(D.giorni[prec][b.dataset.copia]));salva();disegna()}return}
+  if(b.id==='anteprima'){mostra(false);return}
+  if(b.id==='conferma'){mostra(true);return}
+  if(b.id==='chiudi'){$('#dlg').close();return}
+});
+function fmt(r){return r.u==='niente'?'niente':SENZA_Q.includes(r.u)?r.u:(r.q||'?')+' '+r.u}
+function blocco(t,L){return `<h4>${t}</h4>`+L.filter(r=>r.v).map(r=>`<div><span>${esc(r.v)}${r.t?`<span class="rif">${esc(r.t)}</span>`:''}${(r.alt||[]).filter(a=>a.v).map(a=>`<small>oppure ${esc(a.v)} ${esc(fmt(a))}</small>`).join('')}${r.n?`<small>${esc(r.n)}</small>`:''}</span><b>${esc(fmt(r))}</b></div>`).join('')}
+function mostra(conferma){
+  const vuote=Object.keys(D.giorni).reduce((n,g)=>n+contaVuote(g),0)+D.colazione.filter(daRiempire).length+D.spuntino.filter(daRiempire).length;
+  let h='';
+  if(conferma){
+    if(!D.paz.nome.trim())h+='<p style="color:var(--acc)"><b>Manca il nome del paziente.</b></p>';
+    h+=vuote?`<p style="color:var(--acc)"><b>Ci sono ancora ${vuote} quantità da riempire</b> (caselle gialle). Il paziente vedrebbe "?".</p>`:'<p><b>✓ Tutto compilato.</b> Nella versione vera, qui la dieta verrebbe salvata e il paziente riceverebbe il suo link o QR code. In questa prova non viene inviato niente.</p>';
+  }
+  const g=new Date().getDay();const oggi=['domenica','lunedi','martedi','mercoledi','giovedi','venerdi','sabato'][g];
+  h+=`<div class="pv"><h2 style="font-size:22px">Così lo vede ${esc(D.paz.nome||'il paziente')}</h2><p style="color:var(--mut);margin:2px 0 0">Esempio: la pagina "Oggi" di ${NOMI[oggi].toLowerCase()}</p>`+blocco('Colazione · 7:30',D.colazione)+blocco('Spuntino · 10:30',D.spuntino)+blocco('Pranzo · 13:00',D.giorni[oggi].Pranzo)+blocco('Merenda · 17:00',D.spuntino)+blocco('Cena · 20:00',D.giorni[oggi].Cena)+(D.notePaz?`<h4>Note di Gilda</h4><p>${esc(D.notePaz)}</p>`:'')+'<p style="color:var(--mut);font-size:14px">Toccando "Tab. I" il paziente apre la tabella con le sue equivalenze già calcolate.</p></div>';
+  $('#dlgIn').innerHTML=h;$('#dlg').showModal();
+}
+disegna();
+</script>
+</body>
+</html>
