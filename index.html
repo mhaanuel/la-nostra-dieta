@@ -48,7 +48,7 @@ h2{font-size:26px;margin:4px 0 2px}
 .tab h4{margin:14px 0 4px;font-size:16px}
 .giorni{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
 nav.basso{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:6}
-nav.basso button{flex:1;padding:0 2px;background:transparent;border:0;border-radius:12px;min-height:52px;font-size:13px;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav.basso button{flex:1;padding:0 1px;font-size:12px!important;background:transparent;border:0;border-radius:12px;min-height:52px;font-size:13px;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav.basso button span{font-size:22px}
 nav.basso button[aria-current=page]{color:var(--g);font-weight:700;background:var(--soft)}
 @media (prefers-color-scheme:dark){nav.basso button[aria-current=page]{color:var(--gi)}}
@@ -84,6 +84,14 @@ textarea{width:100%;min-height:80px;font:inherit;color:inherit}
 .azioni{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .riep{width:100%;border:0;background:var(--acc);color:#fff;border-radius:14px;min-height:52px;font-weight:700;font-size:16px;margin:0 0 12px}
 #stampa{display:none}
+.cerca{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);margin:8px 0}
+.rc{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:4px 14px 14px 14px;padding:12px 14px;margin:0 0 8px}
+.rc b{font-family:Georgia,serif;font-weight:400;font-size:19px;display:block}
+.rc small{color:var(--mut)}
+.star{color:var(--acc);font-weight:700;font-size:13px}
+.noi{background:var(--g);color:var(--gi);border-radius:12px;padding:12px 14px;margin:12px 0}
+.ric h3{font-size:20px;margin:18px 0 6px}
+.ric ol,.ric ul{padding-left:22px;margin:0}.ric li{margin:4px 0}
 @media print{body>*:not(#stampa){display:none!important}#stampa{display:block;white-space:pre-wrap;font:15px/1.5 Georgia,serif;color:#000;padding:20px}body{padding:0;background:#fff}}
 </style>
 </head>
@@ -101,6 +109,7 @@ textarea{width:100%;min-height:80px;font:inherit;color:inherit}
   <button data-pag="oggi"><span>📅</span>Oggi</button>
   <button data-pag="settimana"><span>🗓️</span>Settimana</button>
   <button data-pag="sost"><span>🔁</span>Sostituz.</button>
+  <button data-pag="ricette"><span>🍲</span>Ricette</button>
   <button data-pag="spesa"><span>🛒</span>Spesa</button>
   <button data-pag="diario"><span>📓</span>Diario</button>
 </nav>
@@ -236,6 +245,50 @@ async function trovaRiga(n){ // rilegge il foglio e ritrova la stessa voce, anch
   if(!ora){alert('Questa voce è stata cambiata da un altro telefono. Ricontrolla e riprova.');return null}
   return ora;
 }
+// ---------- RICETTE
+const CATS=['Colazione e merenda','Primi e piatti unici','Minestre e zuppe','Secondi','Contorni','Dolci','Altro'];
+function ricette(){return righe('Ricette').filter(r=>r.titolo&&!/^s[iì]$/i.test(r.nascosta))}
+function ricetteHTML(){
+  if(!dati?.schede?.Ricette)return '<h2>Ricette</h2><p class="stato err">Manca la scheda Ricette nel foglio.</p>';
+  if(st.ricForm)return ricFormHTML();
+  if(st.ric){const r=righe('Ricette').find(x=>x.id===st.ric);if(r)return ricDettaglio(r)}
+  const q=(st.q||'').toLowerCase(),c=st.cat||'Tutte';
+  const L=ricette().filter(r=>(c==='Tutte'||r.cat===c)&&(!q||(r.titolo+' '+r.ingredienti).toLowerCase().includes(q)))
+    .sort((a,b)=>(+b.voto||0)-(+a.voto||0)||a.titolo.localeCompare(b.titolo,'it'));
+  const usate=['Tutte',...CATS.filter(x=>ricette().some(r=>r.cat===x))];
+  return `<h2>Ricette</h2><div class="data">${ricette().length} ricette adattate alla dieta</div>
+  <button class="riep" style="background:var(--g)" id="nuovaRic">＋ Aggiungi una ricetta</button>
+  <input class="cerca" id="cercaRic" type="search" placeholder="Cerca per nome o ingrediente…" value="${esc(st.q||'')}">
+  <div class="bar" style="position:static">${usate.map(x=>`<button class="chip" data-cat="${esc(x)}" aria-pressed="${c===x}">${esc(x)}</button>`).join('')}</div>
+  ${L.map(r=>`<button class="rc" data-ric="${esc(r.id)}"><b>${esc(r.titolo)}</b><span class="star">${r.voto==='2'?'★★ utilissima':r.voto==='1'?'★ con modifiche':'✚ nostra'}</span> <small>· ${esc(r.cat)}${r.solo?' · solo '+esc(r.solo):''}${r.quando?' · '+esc(r.quando):''}</small></button>`).join('')||'<p>Nessuna ricetta trovata.</p>'}`;
+}
+function ricDettaglio(r){
+  const lista=(t,tag)=>t?`<${tag}>${t.split(/\n+/).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}</${tag}>`:'';
+  return `<div class="ric"><p><button class="mini" id="ricIndietro">← Tutte le ricette</button></p>
+  <h2>${esc(r.titolo)}</h2><div class="data">${esc(r.cat)}${r.solo?' · solo '+esc(r.solo):''}${r.tempo?' · '+esc(r.tempo):''}${r.calorie?' · '+esc(r.calorie)+' kcal a porzione (libro)':''}</div>
+  ${r.per_noi||r.dosi?`<div class="noi">${r.per_noi?`<div>${esc(r.per_noi)}</div>`:''}${r.dosi?`<div style="margin-top:8px;font-weight:700">Dosi: ${esc(r.dosi)}</div>`:''}</div>`:''}
+  ${r.sostituzioni?`<h3>Cosa cambiamo</h3>${lista(r.sostituzioni,'ul')}`:''}
+  ${r.ingredienti?`<h3>Ingredienti</h3>${lista(r.ingredienti,'ul')}`:''}
+  ${r.preparazione?`<h3>Preparazione</h3>${lista(r.preparazione,'ol')}`:''}
+  <p class="data" style="margin-top:14px">${esc(r.fonte||'')}${r.aggiunta_da?' · aggiunta da '+esc(r.aggiunta_da):''}</p>
+  <div class="azioni"><button class="mini" data-ricmod="${esc(r.id)}">✎ Modifica</button><button class="mini" id="ricNascondi" style="color:var(--acc)">🗑 Togli dall'elenco</button></div></div>`;
+}
+function ricFormHTML(){
+  const r=st.ricForm.r||{};
+  const ta=(id,ph,v,h)=>`<textarea id="${id}" placeholder="${ph}" style="min-height:${h}px">${esc(v||'')}</textarea>`;
+  return `<h2>${r.id?'Modifica ricetta':'Nuova ricetta'}</h2><form class="form" id="fRic">
+  <div class="campo"><input id="rT" placeholder="Nome della ricetta" value="${esc(r.titolo||'')}" required></div>
+  <div class="campo"><select id="rC">${CATS.map(x=>`<option${(r.cat||'Primi e piatti unici')===x?' selected':''}>${x}</option>`).join('')}</select>
+  <select id="rS"><option value="">Per tutti e due</option><option${r.solo==='Ettore'?' selected':''}>Ettore</option><option${r.solo==='Maria Pia'?' selected':''}>Maria Pia</option></select></div>
+  <div class="campo"><input id="rQ" placeholder="Quando (es. Pranzo, Cena)" value="${esc(r.quando||'')}"></div>
+  ${ta('rI','Ingredienti, uno per riga',r.ingredienti,120)}
+  ${ta('rP','Preparazione, un passo per riga',r.preparazione,140)}
+  ${ta('rN','Per noi: cosa cambiare per la dieta',r.per_noi,70)}
+  <div class="campo"><input id="rD" placeholder="Dosi (es. Ettore pasta 80 g · Maria Pia 50 g)" value="${esc(r.dosi||'')}"></div>
+  <p class="data">Ricetta trovata in giro? Incolla qui il testo e adattala con le regole di Gilda: niente burro (si usa olio), dosi di pasta e pane della dieta.</p>
+  <div class="azioni"><button class="btn">Salva</button><button type="button" class="mini" id="ricAnnulla">Annulla</button></div></form>`;
+}
+async function trovaPerId(scheda,id){await carica();return righe(scheda).find(x=>x.id===id)}
 function tabella(nome){
   const t=dati?.schede?.[nome];if(!t||!t.length)return[];
   const h=t[0];return t.slice(1).filter(r=>r.some(x=>x!=='')).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??''])));
@@ -294,6 +347,7 @@ function disegna(){
     h+=barra()+`<h2>${NOMI[g]}</h2>`+(st.filtro==='Sostituzioni'?sostHTML():giornoHTML(g,g===oggi()));
   }else if(st.pag==='spesa'){h+=spesaHTML()
   }else if(st.pag==='diario'){h+=diarioHTML()
+  }else if(st.pag==='ricette'){h+=ricetteHTML()
   }else{
     h+='<h2>Sostituzioni</h2><div class="data">Tabelle di Gilda</div>'+sostHTML();
   }
@@ -309,11 +363,19 @@ function setupHTML(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.chi){st.chi=b.dataset.chi;localStorage.setItem('chi',st.chi)}
-  else if(b.dataset.pag){st.pag=b.dataset.pag;st.filtro='Tutto';scrollTo(0,0)}
+  else if(b.dataset.pag){st.pag=b.dataset.pag;st.filtro='Tutto';st.ric=null;st.ricForm=null;scrollTo(0,0)}
   else if(b.dataset.f){st.filtro=b.dataset.f}
   else if(b.dataset.g){st.giorno=b.dataset.g}
   else if(b.dataset.tipo!==undefined){st.tipo=b.dataset.tipo||null;st.edit=null}
   else if(b.dataset.fd){st.fd=b.dataset.fd}
+  else if(b.dataset.cat){st.cat=b.dataset.cat}
+  else if(b.dataset.ric){st.ric=b.dataset.ric;scrollTo(0,0)}
+  else if(b.id==='ricIndietro'){st.ric=null}
+  else if(b.id==='nuovaRic'){st.ricForm={};scrollTo(0,0)}
+  else if(b.dataset.ricmod){st.ricForm={r:righe('Ricette').find(x=>x.id===b.dataset.ricmod)};scrollTo(0,0)}
+  else if(b.id==='ricAnnulla'){st.ricForm=null}
+  else if(b.id==='ricNascondi'){if(!confirm('Tolgo questa ricetta dall\'elenco? Resta nel foglio, nascosta.'))return;b.disabled=true;
+    trovaPerId('Ricette',st.ric).then(r=>{if(!r)return false;const h=dati.schede.Ricette[0];const v=h.map(k=>k==='nascosta'?'sì':r[k]);return invia({scheda:'Ricette',azione:'aggiorna',riga_n:r.n,riga:v})}).then(ok=>{if(ok)st.ric=null;carica()});return}
   else if(b.dataset.mod){const r=righe('Diario').find(x=>x.n==+b.dataset.mod);st.edit=r;st.tipo=r.tipo;disegna();const f=$('#fDiario');f?.scrollIntoView({block:'center',behavior:'smooth'});return}
   else if(b.id==='cancVoce'){if(!confirm('Cancello questa voce dal diario?'))return;b.disabled=true;
     trovaRiga(st.edit.n).then(r=>r&&invia({scheda:'Diario',azione:'cancella',riga_n:r.n})).then(ok=>{if(ok){st.edit=null;st.tipo=null}carica()});return}
@@ -331,6 +393,7 @@ document.addEventListener('click',e=>{
   else return;
   disegna();
 });
+document.addEventListener('input',e=>{if(e.target.id==='cercaRic'){st.q=e.target.value;const pos=e.target.selectionStart;disegna();const i=$('#cercaRic');i.focus();i.setSelectionRange(pos,pos)}});
 document.addEventListener('change',e=>{
   if(!st.riep)return;const id=e.target.id;
   if(id==='rChi')st.riep.chi=e.target.value;else if(id==='rDa')st.riep.da=e.target.value;else if(id==='rNote')st.riep.note=e.target.checked;else return;
@@ -340,6 +403,14 @@ document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target;const btn=f.querySelector('.btn');
   if(f.id==='fSpesa'){const v=$('#inSpesa').value.trim();if(!v)return;btn.disabled=true;
     (dati.spesa=dati.spesa||[]).unshift({id:'tmp',titolo:v,fatto:false});disegna();await invia({azione:'spesa_aggiungi',titolo:v});carica();setTimeout(()=>$('#inSpesa')?.focus(),50)}
+  if(f.id==='fRic'){btn.disabled=true;const old=st.ricForm.r;const h=dati.schede.Ricette[0];
+    const val={id:old?.id||('nostra-'+Date.now()),titolo:$('#rT').value.trim(),cat:$('#rC').value,voto:old?.voto||'',quando:$('#rQ').value.trim(),solo:$('#rS').value,
+      per_noi:$('#rN').value.trim(),dosi:$('#rD').value.trim(),ingredienti:$('#rI').value.trim(),preparazione:$('#rP').value.trim(),sostituzioni:old?.sostituzioni||'',
+      tempo:old?.tempo||'',calorie:old?.calorie||'',fonte:old?.fonte||'Nostra',aggiunta_da:old?old.aggiunta_da:(st.chi==='m'?'Maria Pia':'Ettore'),nascosta:''};
+    const riga=h.map(k=>val[k]??'');let ok;
+    if(old){const r=await trovaPerId('Ricette',old.id);if(!r){alert('Ricetta non trovata nel foglio.');btn.disabled=false;return}ok=await invia({scheda:'Ricette',azione:'aggiorna',riga_n:r.n,riga})}
+    else ok=await invia({scheda:'Ricette',azione:'aggiungi',riga});
+    if(ok){st.ricForm=null;st.ric=val.id;if(!old)dati.schede.Ricette.push(riga);disegna();carica()}else btn.disabled=false;return}
   if(f.id==='fDiario'){let kg='';if(st.tipo==='Pesata'){kg=$('#dKg').value.trim().replace('.',',');if(!/^\d{2,3}(,\d{1,2})?$/.test(kg)){alert('Scrivi il peso così: 84,7');return}}
     btn.disabled=true;const ed=st.edit;
     const riga=[$('#dData').value||oggiISO(),ed?ed.ora:oraNow(),$('#dChi').value,st.tipo,$('#dTesto').value.trim(),kg,ed?ed.stato:''];
@@ -348,7 +419,7 @@ document.addEventListener('submit',async e=>{
     if(await invia({scheda:'Diario',azione:'aggiungi',riga})){dati.schede.Diario.push(riga);st.tipo=null;disegna();carica()}else btn.disabled=false}
 });
 // a mezzanotte, o quando si riapre l'app, si torna a "Tutto" sul giorno giusto
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!st.tipo&&!st.riep){st.filtro='Tutto';st.giorno=null;disegna();carica()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!st.tipo&&!st.riep&&!st.ricForm){st.filtro='Tutto';st.giorno=null;disegna();carica()}});
 new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',$('#hdr').offsetHeight+'px')).observe($('#hdr'));
 disegna();carica();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
