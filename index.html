@@ -160,24 +160,32 @@ function pinHTML(){return `<div class="setup"><h2>Benvenuto</h2>${st.errore?`<p 
   <p class="nota">Il PIN vale poche ore e si usa una volta. Se non funziona, chiedine uno nuovo.</p></div>`}
 function accessiHTML(){
   if(!dati?.admin)return '<p>Solo chi gestisce il foglio può invitare altre persone.</p>';
-  const A=dati.accessi||[];let h='<h2>Chi può usare l\'app</h2><div class="data">Ogni persona ha la sua chiave. Puoi toglierla quando vuoi.</div>';
-  h+=A.length?`<ul class="lista">${A.map(a=>`<li><span style="font-size:22px">${a.stato==='attivo'?'🟢':a.stato==='revocato'?'⛔':'⏳'}</span><span class="t" style="flex:1;padding:10px 0">${esc(a.nome)}<br><small class="nota" style="font-style:normal">${esc(a.stato)}${a.ultimo?' · ultimo uso '+new Date(a.ultimo).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}):''}</small></span>${a.stato!=='revocato'?`<button class="btn" style="background:#b3261e" data-revoca="${esc(a.nome)}">Togli</button>`:''}</li>`).join('')}</ul>`:'<p>Per ora nessuno invitato.</p>';
-  h+=`<h3>Invita una persona</h3><p class="nota">Crea un PIN da mandare insieme al link. Per ridare l'accesso a chi l'ha perso, invitala di nuovo con lo stesso nome: il suo vecchio telefono smette di funzionare.</p>
-  <input id="invNome" placeholder="Nome (es. Maria Pia)" style="width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;margin:6px 0">
-  <select id="invOre" style="width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;margin:6px 0"><option value="24">PIN valido 24 ore</option><option value="72">PIN valido 3 giorni</option><option value="168">PIN valido 7 giorni</option></select>
+  const A=dati.accessi||[];const nomi=[...new Set(A.map(a=>a.nome))];
+  const icona=s=>s==='attivo'?'🟢':s==='revocato'?'⛔':'⏳';
+  let h='<h2>Chi può usare l\'app</h2><div class="data">Ogni telefono o computer ha la sua chiave. Puoi toglierla quando vuoi.</div>';
+  h+=nomi.length?nomi.map(n=>{const D=A.filter(a=>a.nome===n);return `<section class="pasto"><h3>${esc(n)}</h3>${D.map(d=>`<div class="voce" style="display:flex;align-items:center;gap:10px"><span style="font-size:20px">${icona(d.stato)}</span><span style="flex:1">${esc(d.dispositivo||'dispositivo')}<br><small class="nota" style="font-style:normal">${esc(d.stato)}${d.ultimo?' · ultimo uso '+new Date(d.ultimo).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}):''}</small></span>${d.stato!=='revocato'?`<button class="btn piccolo" style="background:#b3261e" data-revoca="${esc(d.id)}" data-revnome="${esc(n)} (${esc(d.dispositivo||'dispositivo')})">Togli</button>`:''}</div>`).join('')}<div class="voce"><button class="btn piccolo" data-invper="${esc(n)}">+ Aggiungi un dispositivo</button></div></section>`}).join(''):'<p>Per ora nessuno invitato.</p>';
+  const fi='width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;margin:6px 0;background:var(--card);color:var(--ink)';
+  h+=`<h3 id="invTitolo">Invita una persona o un dispositivo</h3><p class="nota">Ogni PIN vale per un solo telefono o computer. Per far entrare la stessa persona anche dal PC, crea un altro PIN con lo stesso nome.</p>
+  <input id="invNome" placeholder="Nome (es. Maria Pia)" value="${esc(st.invNome||'')}" style="${fi}">
+  <input id="invDisp" placeholder="Dispositivo (es. telefono, PC)" style="${fi}">
+  <select id="invOre" style="${fi}"><option value="24">PIN valido 24 ore</option><option value="72">PIN valido 3 giorni</option><option value="168">PIN valido 7 giorni</option></select>
+  <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="invSost" style="width:22px;height:22px"> Ha perso i suoi dispositivi: togli l'accesso a quelli vecchi</label>
   <button class="btn" id="invOk">Crea il PIN</button>`;
-  if(st.invito)h+=`<div style="border:2px solid var(--g);border-radius:12px;padding:12px;margin:14px 0"><p>PIN per <b>${esc(st.invito.nome)}</b>: <b style="font-size:26px;letter-spacing:4px">${esc(st.invito.pin)}</b></p>
+  if(st.invito)h+=`<div style="border:2px solid var(--g);border-radius:12px;padding:12px;margin:14px 0"><p>PIN per <b>${esc(st.invito.nome)}</b>${st.invito.disp?' ('+esc(st.invito.disp)+')':''}: <b style="font-size:26px;letter-spacing:4px">${esc(st.invito.pin)}</b></p>
   <textarea id="invTesto" rows="5" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:8px">${esc(st.invito.testo)}</textarea>
   <button class="btn" id="invShare">Manda (WhatsApp…)</button> <button class="btn" id="invCopia" style="background:#555">Copia</button></div>`;
   return h;
 }
 async function creaInvito(){
   const nome=$('#invNome').value.trim();if(!nome){alert('Scrivi il nome');return}
+  const disp=$('#invDisp').value.trim(),sost=$('#invSost').checked;
+  if(sost&&!confirm('Togliere l\'accesso a tutti i dispositivi di '+nome+' e crearne uno nuovo?'))return;
   const ore=Number($('#invOre').value);const api=localStorage.getItem('api');
-  try{const r=await fetch(api,{method:'POST',body:JSON.stringify({azione:'invita',nome,ore,t:localStorage.getItem('t')||''})});const j=await r.json();if(!j.ok)throw new Error(String(j.errore).replace(/^Error: /,''));
+  try{const r=await fetch(api,{method:'POST',body:JSON.stringify({azione:'invita',nome,ore,dispositivo:disp,sostituisci:sost,t:localStorage.getItem('t')||''})});const j=await r.json();if(!j.ok)throw new Error(String(j.errore).replace(/^Error: /,''));
     const link=location.origin+location.pathname+'#api='+encodeURIComponent(api);
     const quando=ore<48?ore+' ore':Math.round(ore/24)+' giorni';
-    st.invito={nome,pin:j.invito.pin,testo:`Ciao ${nome}, ecco la nostra app della dieta.\n1) Apri questo link sul telefono: ${link}\n2) Scrivi il PIN: ${j.invito.pin}\nIl PIN vale ${quando} e si usa una volta sola.`};
+    st.invNome='';
+    st.invito={nome,disp,pin:j.invito.pin,testo:`Ciao ${nome}, ecco la nostra app della dieta${disp?' (per '+disp+')':''}.\n1) Apri questo link${disp?' sul '+disp:''}: ${link}\n2) Scrivi il PIN: ${j.invito.pin}\nIl PIN vale ${quando} e si usa una volta sola.`};
     await carica();
   }catch(e){alert('Non sono riuscito: '+e.message)}
 }
@@ -577,7 +585,8 @@ document.addEventListener('click',e=>{
   else if(b.id==='accBtn'){st.pag='accessi';st.invito=null;scrollTo(0,0)}
   else if(b.id==='pinOk'){entraConPin();return}
   else if(b.id==='invOk'){creaInvito();return}
-  else if(b.dataset.revoca){if(!confirm('Togliere l\'accesso a '+b.dataset.revoca+'? Il suo telefono non vedrà più la dieta.'))return;invia({azione:'revoca',nome:b.dataset.revoca}).then(ok=>{if(ok)carica()});return}
+  else if(b.dataset.revoca){if(!confirm('Togliere l\'accesso a '+b.dataset.revnome+'? Quel dispositivo non vedrà più la dieta.'))return;invia({azione:'revoca',id:b.dataset.revoca}).then(ok=>{if(ok)carica()});return}
+  else if(b.dataset.invper){st.invNome=b.dataset.invper;st.invito=null;disegna();$('#invDisp').focus();$('#invTitolo').scrollIntoView({block:'start'});return}
   else if(b.id==='invCopia'){navigator.clipboard.writeText($('#invTesto').value).then(()=>{b.textContent='Copiato ✓'});return}
   else if(b.id==='invShare'){const t=$('#invTesto').value;if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>alert('Testo copiato: incollalo in WhatsApp.'));return}
   else if(b.id==='agg'){st.errore=null;carica();return}
