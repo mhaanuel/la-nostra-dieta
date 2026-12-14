@@ -157,12 +157,16 @@ function pinHTML(){return `<div class="setup"><h2>Benvenuto</h2>${st.errore?`<p 
   <p>Scrivi qui il <b>PIN di 6 cifre</b> che ti hanno mandato insieme al link. Serve una volta sola: poi il telefono si ricorda di te.</p>
   <input id="pinIn" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="es. 123456" style="font-size:24px;letter-spacing:6px;text-align:center">
   <button class="btn" id="pinOk">Entra</button>
-  <p class="nota">Il PIN vale poche ore e si usa una volta. Se non funziona, chiedine uno nuovo.</p></div>`}
+  <p class="nota">Il PIN vale poche ore e si usa una volta. Se non funziona, chiedine uno nuovo.</p>
+  <details style="margin-top:20px"><summary><b>Hai un foglio tutto tuo?</b></summary>
+  <p>Se hai copiato il foglio modello per la tua dieta, incolla qui l'indirizzo dello script (finisce con /exec):</p>
+  <input id="apiIn" placeholder="https://script.google.com/…/exec"><button class="btn" id="apiOk">Collega il mio foglio</button></details></div>`}
 function accessiHTML(){
   if(!dati?.admin)return '<p>Solo chi gestisce il foglio può invitare altre persone.</p>';
   const A=dati.accessi||[];const nomi=[...new Set(A.map(a=>a.nome))];
   const icona=s=>s==='attivo'?'🟢':s==='revocato'?'⛔':'⏳';
-  let h='<h2>Chi può usare l\'app</h2><div class="data">Ogni telefono o computer ha la sua chiave. Puoi toglierla quando vuoi.</div>';
+  let h='<h2>Chi può usare l\'app</h2><div class="data">Qui inviti solo chi segue <b>la vostra</b> dieta: vedrà le vostre dosi. Ogni telefono o computer ha la sua chiave e puoi toglierla quando vuoi.</div>';
+  h+=`<div class="riassunto"><b>Vuoi dare a qualcuno una dieta tutta sua</b> (per esempio Giuseppe)? Non invitarlo qui: mandagli il <b>foglio vuoto</b>. Se lo copia, avrà un foglio suo dove nessuno vede le dosi degli altri.<br><button class="btn piccolo" id="modShare" style="margin-top:8px">Manda il foglio vuoto</button></div>`;
   h+=nomi.length?nomi.map(n=>{const D=A.filter(a=>a.nome===n);return `<section class="pasto"><h3>${esc(n)}</h3>${D.map(d=>`<div class="voce" style="display:flex;align-items:center;gap:10px"><span style="font-size:20px">${icona(d.stato)}</span><span style="flex:1">${esc(d.dispositivo||'dispositivo')}<br><small class="nota" style="font-style:normal">${esc(d.stato)}${d.ultimo?' · ultimo uso '+new Date(d.ultimo).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}):''}</small></span>${d.stato!=='revocato'?`<button class="btn piccolo" style="background:#b3261e" data-revoca="${esc(d.id)}" data-revnome="${esc(n)} (${esc(d.dispositivo||'dispositivo')})">Togli</button>`:''}</div>`).join('')}<div class="voce"><button class="btn piccolo" data-invper="${esc(n)}">+ Aggiungi un dispositivo</button></div></section>`}).join(''):'<p>Per ora nessuno invitato.</p>';
   const fi='width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;margin:6px 0;background:var(--card);color:var(--ink)';
   h+=`<h3 id="invTitolo">Invita una persona o un dispositivo</h3><p class="nota">Ogni PIN vale per un solo telefono o computer. Per far entrare la stessa persona anche dal PC, crea un altro PIN con lo stesso nome.</p>
@@ -587,6 +591,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='invOk'){creaInvito();return}
   else if(b.dataset.revoca){if(!confirm('Togliere l\'accesso a '+b.dataset.revnome+'? Quel dispositivo non vedrà più la dieta.'))return;invia({azione:'revoca',id:b.dataset.revoca}).then(ok=>{if(ok)carica()});return}
   else if(b.dataset.invper){st.invNome=b.dataset.invper;st.invito=null;disegna();$('#invDisp').focus();$('#invTitolo').scrollIntoView({block:'start'});return}
+  else if(b.id==='modShare'){const t=`Ciao, ecco l'app della dieta da usare con la TUA dieta.\n1) Dal computer apri questo link e premi "Crea una copia": ${MODELLO}\n2) Nella copia segui la prima scheda "Leggimi" (5 minuti).\n3) Sul telefono apri ${location.origin+location.pathname} e incolla l'indirizzo che finisce con /exec. Poi con la matita ✏️ scrivi alimenti e dosi.`;if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>alert('Testo copiato: incollalo in WhatsApp.'));return}
   else if(b.id==='invCopia'){navigator.clipboard.writeText($('#invTesto').value).then(()=>{b.textContent='Copiato ✓'});return}
   else if(b.id==='invShare'){const t=$('#invTesto').value;if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>alert('Testo copiato: incollalo in WhatsApp.'));return}
   else if(b.id==='agg'){st.errore=null;carica();return}
