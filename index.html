@@ -225,7 +225,7 @@ function edMenuHTML(){
 }
 function edSostHTML(){
   const E=st.ed,N=E.persone;
-  let h='<p class="nota">Ogni riga è un alimento che può sostituirne un altro. "Tabella" è il numero che Gilda usa (I, II, III…), "Gruppo" la famiglia (es. Carboidrati).</p>';
+  let h='<p class="nota">Ogni riga è un alimento che può sostituirne un altro. "Tabella" è il numero della tabella (I, II, III…), "Gruppo" la famiglia (es. Carboidrati).</p>';
   E.sost.forEach((r,i)=>{h+=`<div class="voce edr" style="border:1px solid var(--line);border-radius:12px;margin:8px 0">${edInput(`sost.${i}.voce`,r.voce,'Alimento','list="dlAlim" class="edv"')}<button class="x" data-edx="sost.${i}" aria-label="Togli">✕</button><div class="edq">${edInput(`sost.${i}.tabella`,r.tabella,'Tab. (I, II…)')}${edInput(`sost.${i}.gruppo`,r.gruppo,'Gruppo')}</div>
     <div class="edq">${N.map((n,k)=>`<label>${esc(n)}${edInput(`sost.${i}.q.${k}`,r.q[k]||'','es. 80 g','list="dlDosi"')}</label>`).join('')}</div>${edInput(`sost.${i}.note`,r.note,'Note','class="edn"')}</div>`});
   h+=`<button class="btn piccolo" id="edSostAdd">+ Aggiungi sostituzione</button>`;
@@ -239,7 +239,7 @@ function edPersoneHTML(){
 function preparaHTML(){
   if(!dati?.admin)return '<p>Solo chi gestisce il foglio può preparare la dieta.</p>';
   if(!st.ed)edCarica();const E=st.ed;
-  let h=`<h2>Prepara la dieta</h2><div class="data">Scrivi alimenti e dosi come sul foglio di Gilda. Poi premi Salva.</div>
+  let h=`<h2>Prepara la dieta</h2><div class="data">Scrivi alimenti e dosi come sul foglio della dieta. Poi premi Salva.</div>
   <div class="giorni">${[['menu','Menu'],['sost','Sostituzioni'],['persone','Persone']].map(([k,t])=>`<button class="chip" style="border-color:var(--line);color:var(--ink)" data-edsez="${k}" aria-pressed="${E.sez===k}">${t}</button>`).join('')}</div>`;
   h+=E.sez==='menu'?edMenuHTML():E.sez==='sost'?edSostHTML():edPersoneHTML();
   h+=`<datalist id="dlAlim">${[...new Set([...E.menu.map(r=>r.voce),...ALIMENTI])].filter(Boolean).map(a=>`<option value="${esc(a)}">`).join('')}</datalist><datalist id="dlDosi">${DOSI.map(a=>`<option value="${esc(a)}">`).join('')}</datalist>`;
@@ -328,7 +328,7 @@ function prossimaVisita(){
   const gg=Math.round((new Date(v.d.toDateString())-new Date(new Date().toDateString()))/864e5);
   const quando=gg===0?'oggi':gg===1?'domani':'tra '+gg+' giorni';
   const ora=v.tuttoIlGiorno?'':' alle '+v.d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
-  return `<div class="visita"><span style="font-size:26px">🩺</span><div><b>Visita da Gilda ${quando}</b><br>${v.d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}${ora}</div></div>`;
+  return `<div class="visita"><span style="font-size:26px">🩺</span><div><b>Visita di controllo ${quando}</b><br>${v.d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}${ora}</div></div>`;
 }
 // ---------- SPESA
 function spesaHTML(){
@@ -357,17 +357,17 @@ function graficoPeso(P){
 }
 function diarioHTML(){
   const R=righe('Diario');
-  let h='<h2>Diario</h2><div class="data">Pesate, malesseri, domande per Gilda e note.</div>';
+  let h='<h2>Diario</h2><div class="data">Pesate, malesseri, domande per il controllo e note.</div>';
   if(!dati?.schede?.Diario)return h+'<p class="stato err">Manca la scheda Diario nel foglio.</p>';
-  h+=`<button class="riep" id="apriRiep">📤 Riepilogo per Gilda</button>`;
+  h+=`<button class="riep" id="apriRiep">📤 Riepilogo per il controllo</button>`;
   if(st.riep)h+=riepHTML();
-  h+=`<div class="tipi" role="group" aria-label="Nuova voce">${TIPI.map(([t,i])=>`<button data-tipo="${t}" aria-pressed="${st.tipo===t}"><span>${i}</span>${t==='Domanda'?'Per Gilda':t}</button>`).join('')}</div>`;
+  h+=`<div class="tipi" role="group" aria-label="Nuova voce">${TIPI.map(([t,i])=>`<button data-tipo="${t}" aria-pressed="${st.tipo===t}"><span>${i}</span>${t==='Domanda'?'Per il controllo':t}</button>`).join('')}</div>`;
   if(st.tipo){
     const ed=st.edit;const chiDef=ed?ed.chi:chiDefault();
     h+=`<form class="form" id="fDiario"><div class="campo"><select id="dChi">${persone().map(p=>`<option${chiDef===p.nome?' selected':''}>${esc(p.nome)}</option>`).join('')}${st.tipo==='Pesata'||persone().length<2?'':`<option${eTutti(chiDef)?' selected':''}>${TUTTI()}</option>`}</select><input id="dData" type="date" value="${ed?ed.data:oggiISO()}"></div>`
      +(ed?`<p class="data" style="margin:0 0 6px">✎ Stai modificando una voce del ${esc(dataIT(ed.data))}</p>`:'')
      +(st.tipo==='Pesata'?`<div class="campo"><input id="dKg" inputmode="decimal" placeholder="Peso in kg, es. 84,7" value="${ed?esc(ed.kg):''}" required></div>`:'')
-     +`<textarea id="dTesto" placeholder="${st.tipo==='Pesata'?'Nota (facoltativa)':st.tipo==='Malessere'?'Cosa e quando, dopo quale pasto…':st.tipo==='Domanda'?'La domanda da fare a Gilda…':'Scrivi la nota…'}"${st.tipo==='Pesata'?'':' required'}>${ed?esc(ed.testo):''}</textarea>
+     +`<textarea id="dTesto" placeholder="${st.tipo==='Pesata'?'Nota (facoltativa)':st.tipo==='Malessere'?'Cosa e quando, dopo quale pasto…':st.tipo==='Domanda'?'La domanda da fare al controllo…':'Scrivi la nota…'}"${st.tipo==='Pesata'?'':' required'}>${ed?esc(ed.testo):''}</textarea>
      <p style="display:flex;gap:8px;margin:8px 0 0"><button class="btn">Salva</button><button type="button" class="mini" data-tipo="">Annulla</button>${ed?`<button type="button" class="mini" id="cancVoce" style="margin-left:auto;color:var(--acc)">🗑 Cancella</button>`:''}</p></form>`;
   }
   const P=R.filter(r=>r.tipo==='Pesata'&&(!chiSel()||r.chi===chiSel()));
@@ -381,7 +381,7 @@ function diarioHTML(){
   L.sort((a,b)=>(b.data+b.ora).localeCompare(a.data+a.ora));
   if(fd==='Domande')L.sort((a,b)=>(a.stato==='fatta')-(b.stato==='fatta'));
   const ic=Object.fromEntries(TIPI);
-  h+=L.length?`<div class="lista">${L.map(r=>`<div class="voceD${r.tipo==='Domanda'?' domanda'+(r.stato==='fatta'?'':' aperta'):''}"><div class="meta">${ic[r.tipo]||''} ${esc(dataIT(r.data))} ${esc(r.ora)} · ${esc(r.chi)}</div>${r.tipo==='Pesata'?`<div class="nome">${esc(r.kg)} kg</div>`:''}<div${r.tipo==='Domanda'&&r.stato==='fatta'?' style="text-decoration:line-through;color:var(--mut)"':''}>${esc(r.testo)}</div><div class="azioni">${r.tipo==='Domanda'?`<button class="mini${r.stato==='fatta'?'':' ok'}" data-dom="${r.n}">${r.stato==='fatta'?'Riapri':'✓ Chiesta a Gilda'}</button>`:''}<button class="mini" data-mod="${r.n}">✎ Modifica</button></div></div>`).join('')}</div>`:'<p>Ancora niente qui.</p>';
+  h+=L.length?`<div class="lista">${L.map(r=>`<div class="voceD${r.tipo==='Domanda'?' domanda'+(r.stato==='fatta'?'':' aperta'):''}"><div class="meta">${ic[r.tipo]||''} ${esc(dataIT(r.data))} ${esc(r.ora)} · ${esc(r.chi)}</div>${r.tipo==='Pesata'?`<div class="nome">${esc(r.kg)} kg</div>`:''}<div${r.tipo==='Domanda'&&r.stato==='fatta'?' style="text-decoration:line-through;color:var(--mut)"':''}>${esc(r.testo)}</div><div class="azioni">${r.tipo==='Domanda'?`<button class="mini${r.stato==='fatta'?'':' ok'}" data-dom="${r.n}">${r.stato==='fatta'?'Riapri':'✓ Chiesta al controllo'}</button>`:''}<button class="mini" data-mod="${r.n}">✎ Modifica</button></div></div>`).join('')}</div>`:'<p>Ancora niente qui.</p>';
   return h;
 }
 function ultimaVisita(){const p=(dati?.visite||[]).map(x=>new Date(x.inizio)).filter(d=>d<new Date()).sort((a,b)=>b-a)[0];return p}
@@ -424,7 +424,7 @@ async function trovaRiga(n){ // rilegge il foglio e ritrova la stessa voce, anch
 }
 // ---------- DOCUMENTI
 function documentiHTML(){
-  let h='<h2>Documenti</h2><div class="data">Le diete di Gilda e gli altri PDF. Stanno nella cartella "App Dieta - documenti" del tuo Google Drive.</div>';
+  let h='<h2>Documenti</h2><div class="data">Le diete e gli altri PDF. Stanno nella cartella "App Dieta - documenti" del tuo Google Drive.</div>';
   const D=dati?.documenti;
   if(!D)return h+`<p class="stato err">${dati?.documenti_errore?'Non riesco a leggere la cartella: '+esc(dati.documenti_errore):'I documenti arrivano con lo script nuovo del foglio (versione 3).'}</p>`;
   h+=`<label class="riep" style="display:flex;align-items:center;justify-content:center;background:var(--g);cursor:pointer">＋ Aggiungi un PDF o una foto<input type="file" id="docFile" accept="application/pdf,image/*" hidden></label><p class="data" id="docStato"></p>`;
@@ -472,7 +472,7 @@ function ricFormHTML(){
   ${ta('rP','Preparazione, un passo per riga',r.preparazione,140)}
   ${ta('rN','Per noi: cosa cambiare per la dieta',r.per_noi,70)}
   <div class="campo"><input id="rD" placeholder="Dosi a testa (es. pasta 80 g / 50 g)" value="${esc(r.dosi||'')}"></div>
-  <p class="data">Ricetta trovata in giro? Incolla qui il testo e adattala con le regole di Gilda: niente burro (si usa olio), dosi di pasta e pane della dieta.</p>
+  <p class="data">Ricetta trovata in giro? Incolla qui il testo e adattala con le regole della dieta: niente burro (si usa olio), dosi di pasta e pane della dieta.</p>
   <div class="azioni"><button class="btn">Salva</button><button type="button" class="mini" id="ricAnnulla">Annulla</button></div></form>`;
 }
 async function trovaPerId(scheda,id){await carica();return righe(scheda).find(x=>x.id===id)}
@@ -508,7 +508,7 @@ function barra(){
 function sostHTML(){
   const r=tabella('Sostituzioni');let h='<div class="tab">',tab=null,gr=null;
   r.forEach(x=>{
-    if(x.tabella==='Regola'){h+=`<div class="riassunto"><b>Regola di Gilda:</b> ${esc(x.voce)}</div>`;return}
+    if(x.tabella==='Regola'){h+=`<div class="riassunto"><b>Regola della dieta:</b> ${esc(x.voce)}</div>`;return}
     if(x.tabella!==tab){tab=x.tabella;gr=null;h+=`<h3>${esc(tab)}</h3>`}
     if(x.gruppo&&x.gruppo!==gr){gr=x.gruppo;h+=`<h4>${esc(gr)}</h4>`}
     h+=voceHTML(x);
@@ -539,7 +539,7 @@ function disegna(){
   }else if(st.pag==='accessi'){h+=accessiHTML()
   }else if(st.pag==='prepara'){h+=preparaHTML()
   }else{
-    h+='<h2>Sostituzioni</h2><div class="data">Tabelle di Gilda</div>'+sostHTML();
+    h+='<h2>Sostituzioni</h2><div class="data">Tabelle delle sostituzioni</div>'+sostHTML();
   }
   if(st.errore)h+=`<p class="stato err">${esc(st.errore)}</p>`;
   if(dati?.aggiornato)h+=`<p class="stato">Dati letti dal foglio il ${new Date(dati.aggiornato).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}.</p>`;

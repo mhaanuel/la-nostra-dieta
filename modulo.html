@@ -184,7 +184,7 @@ function mostra(conferma){
     h+=vuote?`<p style="color:var(--acc)"><b>Ci sono ancora ${vuote} quantità da riempire</b> (caselle gialle). Il paziente vedrebbe "?".</p>`:'<p><b>✓ Tutto compilato.</b> Nella versione vera, qui la dieta verrebbe salvata e il paziente riceverebbe il suo link o QR code. In questa prova non viene inviato niente.</p>';
   }
   const g=new Date().getDay();const oggi=['domenica','lunedi','martedi','mercoledi','giovedi','venerdi','sabato'][g];
-  h+=`<div class="pv"><h2 style="font-size:22px">Così lo vede ${esc(D.paz.nome||'il paziente')}</h2><p style="color:var(--mut);margin:2px 0 0">Esempio: la pagina "Oggi" di ${NOMI[oggi].toLowerCase()}</p>`+blocco('Colazione · 7:30',D.colazione)+blocco('Spuntino · 10:30',D.spuntino)+blocco('Pranzo · 13:00',D.giorni[oggi].Pranzo)+blocco('Merenda · 17:00',D.spuntino)+blocco('Cena · 20:00',D.giorni[oggi].Cena)+(D.notePaz?`<h4>Note di Gilda</h4><p>${esc(D.notePaz)}</p>`:'')+'<p style="color:var(--mut);font-size:14px">Toccando "Tab. I" il paziente apre la tabella con le sue equivalenze già calcolate.</p></div>';
+  h+=`<div class="pv"><h2 style="font-size:22px">Così lo vede ${esc(D.paz.nome||'il paziente')}</h2><p style="color:var(--mut);margin:2px 0 0">Esempio: la pagina "Oggi" di ${NOMI[oggi].toLowerCase()}</p>`+blocco('Colazione · 7:30',D.colazione)+blocco('Spuntino · 10:30',D.spuntino)+blocco('Pranzo · 13:00',D.giorni[oggi].Pranzo)+blocco('Merenda · 17:00',D.spuntino)+blocco('Cena · 20:00',D.giorni[oggi].Cena)+(D.notePaz?`<h4>Note</h4><p>${esc(D.notePaz)}</p>`:'')+'<p style="color:var(--mut);font-size:14px">Toccando "Tab. I" il paziente apre la tabella con le sue equivalenze già calcolate.</p></div>';
   $('#dlgIn').innerHTML=h;$('#dlg').showModal();
 }
 disegna();
